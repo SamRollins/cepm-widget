@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Balance CEPM</string>
+    <string name="widget_label">Balance CEPM</string>
+    <string name="widget_title">CEPM · Balance</string>
+    <string name="widget_desc">Muestra el balance de kWh, autonomía de 10 días y corte estimado de tu medidor CEPM.</string>
+
+    <string name="config_title">Configurar widget CEPM</string>
+    <string name="config_subtitle">Ingresa el número de medidor para consultar su balance de energía.</string>
+    <string name="config_meter_label">Número de medidor</string>
+    <string name="config_meter_hint">Ej. D000000000</string>
+    <string name="config_style_label">Diseño para tamaño 2×2</string>
+    <string name="config_style_bar">Estándar (Barra de 10 días)</string>
+    <string name="config_style_radial">Radial (Anillo de 10 días)</string>
+    <string name="config_save">Guardar widget</string>
+    <string name="config_meter_required">Ingresa un número de medidor válido.</string>
+</resources>

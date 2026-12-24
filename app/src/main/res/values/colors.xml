@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nueva paleta CEPM -->
+    <color name="cepm_sky_light">#A8E8F9</color>
+    <color name="cepm_rollins_blue">#00537A</color>
+    <color name="cepm_midnight_navy">#013C58</color>
+    <color name="cepm_energy_orange">#F5A201</color>
+    <color name="cepm_amber_glow">#FFBA42</color>
+    <color name="cepm_sun_yellow">#FFD35B</color>
+
+    <!-- Superficies y texto -->
+    <color name="widget_bg_top">#044A6C</color>
+    <color name="widget_bg_bottom">#013C58</color>
+    <color name="widget_border">#1C678A</color>
+    <color name="widget_border_alert">#F5A201</color>
+    <color name="widget_text">#FFFFFF</color>
+    <color name="widget_sub">#D0EEF7</color>
+    <color name="widget_muted">#93C2D6</color>
+    <color name="widget_accent">#FFD35B</color>
+    <color name="widget_refresh_bg">#0C4E6E</color>
+    <color name="widget_badge_ok_bg">#184F4B</color>
+    <color name="widget_badge_ok_stroke">#55D69C</color>
+    <color name="widget_badge_ok_text">#8AF0BD</color>
+    <color name="widget_badge_warn_bg">#4A360B</color>
+    <color name="widget_badge_warn_stroke">#F5A201</color>
+    <color name="widget_badge_warn_text">#FFD35B</color>
+    <color name="widget_pill_mini_bg">#165B7A</color>
+    <color name="widget_pill_mini_stroke">#A8E8F9</color>
+
+    <color name="ic_launcher_bg">#013C58</color>
+</resources>
