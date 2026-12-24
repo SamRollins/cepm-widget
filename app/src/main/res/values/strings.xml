@@ -14,4 +14,27 @@
     <string name="config_style_radial">Radial (Anillo de 10 días)</string>
     <string name="config_save">Guardar widget</string>
     <string name="config_meter_required">Ingresa un número de medidor válido.</string>
+
+    <string name="update_section_title">Actualizaciones</string>
+    <string name="update_status_idle">Pulsa el botón para comprobar si hay una nueva versión en GitHub.</string>
+    <string name="update_status_checking">Buscando actualizaciones…</string>
+    <string name="update_status_up_to_date">Tienes la última versión (%1$s).</string>
+    <string name="update_status_available">Nueva versión disponible: %1$s</string>
+    <string name="update_status_no_apk">La versión %1$s aún no incluye un archivo APK.</string>
+    <string name="update_status_downloading">Descargando %1$s…</string>
+    <string name="update_status_ready">Descarga completa. Listo para instalar.</string>
+    <string name="update_progress_starting">Conectando…</string>
+    <string name="update_permission_needed">Permite instalar apps desde esta fuente y vuelve para continuar.</string>
+    <string name="update_btn_check">Buscar actualizaciones</string>
+    <string name="update_btn_checking">Buscando…</string>
+    <string name="update_btn_download">Descargar e instalar</string>
+    <string name="update_btn_downloading">Descargando…</string>
+    <string name="update_btn_install">Instalar actualización</string>
+
+    <string name="main_widgets_title">Widgets activos</string>
+    <string name="main_refresh_all">Actualizar</string>
+    <string name="main_widgets_empty">Aún no has agregado el widget. Mantén presionada la pantalla de inicio, abre Widgets y arrastra Balance CEPM.</string>
+    <string name="main_widget_unconfigured">Sin configurar</string>
+    <string name="main_widget_meter">Med. %1$s</string>
+    <string name="main_widget_configure">Editar</string>
 </resources>
