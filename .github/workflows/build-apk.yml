@@ -2,7 +2,12 @@ name: Build APK
 
 on:
   push:
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -20,9 +25,23 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+
+      - name: Rename APK with version
+        run: |
+          VERSION="1.0.${{ github.run_number }}"
+          cp app/build/outputs/apk/debug/app-debug.apk "cepm-balance-widget-v${VERSION}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cepm-balance-widget
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: cepm-balance-widget-v1.0.${{ github.run_number }}
+          path: cepm-balance-widget-v1.0.${{ github.run_number }}.apk
+
+      - name: Publish APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "v1.0.${{ github.run_number }}"
+          body: "Build automático del commit `${{ github.sha }}`."
+          files: cepm-balance-widget-v1.0.${{ github.run_number }}.apk
+          make_latest: "true"
