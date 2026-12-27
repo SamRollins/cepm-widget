@@ -214,8 +214,9 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
         // Tocar el cuerpo: si no hay medidor abre configuración; si hay, abre la página CEPM.
         PendingIntent bodyPi;
         if (state.meterId.isEmpty()) {
-            Intent config = new Intent(context, WidgetConfigActivity.class)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+            Intent config = new Intent(context, MainActivity.class)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             bodyPi = PendingIntent.getActivity(
                     context, widgetId * 10 + 2, config,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
