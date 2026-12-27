@@ -14,6 +14,13 @@ Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los b
 Un commit puede agrupar varios cambios; el título y los bloques los resumen todos.
 
 ## 2026.12.27
+Muestra las notas de la actualización como texto limpio
+
+Qué: La app quita las marcas de Markdown de las notas de la release antes de mostrarlas en Actualizaciones: el encabezado de la fecha, los asteriscos dobles del título, las comillas invertidas de los nombres de archivo y el signo > del aviso de versión beta. Las notas se leen con la fecha, el título y los bloques "Qué" y "Por qué", igual que en el CHANGELOG. Límite: no probado en el teléfono desde aquí; la página de la release en GitHub no cambia.
+
+Por qué: En la app las notas se veían con las marcas de Markdown sin procesar y costaba leer qué cambiaba en la versión.
+
+## 2026.12.27
 Mantén una sola pantalla de la app al configurar el widget
 
 Qué: La pantalla principal se declara como instancia única (`singleTask`) y lee el widget pendiente también cuando la app ya estaba abierta (`onNewIntent`). Al añadir el widget o tocar uno sin configurar se reutiliza la misma pantalla de la app: si ya estaba abierta, la tarjeta de configuración aparece en esa misma pantalla y no se abre una copia nueva. Al abrir la app desde el icono se oculta la tarjeta y se ve la pantalla normal. Límite: no probado en el teléfono desde aquí; al añadir el widget, el lanzador de cada fabricante decide si muestra la configuración dentro de su propia tarea.

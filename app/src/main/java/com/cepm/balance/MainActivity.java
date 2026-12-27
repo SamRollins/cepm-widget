@@ -330,8 +330,9 @@ public class MainActivity extends Activity {
                     downloadedApk = null;
                     String label = release.tagName.isEmpty() ? release.name : release.tagName;
                     tvUpdateStatus.setText(getString(R.string.update_status_available, label));
-                    if (!release.body.isEmpty()) {
-                        tvUpdateNotes.setText(release.body);
+                    String notes = AppUpdater.formatReleaseNotes(release.body);
+                    if (!notes.isEmpty()) {
+                        tvUpdateNotes.setText(notes);
                         tvUpdateNotes.setVisibility(View.VISIBLE);
                     }
                     if (release.apkUrl.isEmpty()) {

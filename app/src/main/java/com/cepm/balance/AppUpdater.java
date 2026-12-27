@@ -167,6 +167,26 @@ final class AppUpdater {
         return new ReleaseInfo(tagName, name, body, htmlUrl, apkName, apkUrl, apkSize);
     }
 
+    /**
+     * Convierte las notas de la release (Markdown) en texto limpio para la app.
+     */
+    static String formatReleaseNotes(String body) {
+        if (body == null) return "";
+        String normalized = body.replace("\r\n", "\n").replace("\r", "\n");
+        StringBuilder out = new StringBuilder();
+        for (String line : normalized.split("\n", -1)) {
+            String clean = line.trim();
+            if (clean.startsWith(">")) {
+                clean = clean.substring(1).trim();
+            }
+            clean = clean.replaceAll("^#{1,6}\\s+", "");
+            clean = clean.replaceAll("^[-*+]\\s+", "\u2022 ");
+            clean = clean.replace("**", "").replace("__", "").replace("`", "");
+            out.append(clean).append('\n');
+        }
+        return out.toString().replaceAll("\n{3,}", "\n\n").trim();
+    }
+
     static void downloadApk(Context context, ReleaseInfo release, DownloadCallback callback) {
         if (release.apkUrl == null || release.apkUrl.isEmpty()) {
             MAIN.post(() -> callback.onError("La release no incluye un archivo APK."));
