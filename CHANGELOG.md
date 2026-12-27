@@ -17,6 +17,26 @@ Motivo: <por qué se hizo>
 Prueba: <cómo comprobarlo>
 ```
 
+## 2026-12-27 - README con tamaños y giro
+
+### Cambios
+
+- `README.md`: la variante Horizontal ahora se describe como un diseño de dos
+  columnas (días a la izquierda; kWh, corte y estado a la derecha), de unos
+  100 dp de alto, usado en 2x1 y en tamaños anchos y bajos.
+- `README.md`: nueva sección "Tamaños y giro" con el tamaño inicial 4x2
+  (250x120 dp), el mínimo al redimensionar (110x110 dp), los umbrales de cada
+  variante y el cambio de diseño al girar el teléfono.
+
+### Motivo
+
+- El README seguía describiendo el diseño horizontal anterior.
+- No explicaba los tamaños ni el comportamiento al girar.
+
+### Prueba
+
+- Revisar `README.md` en GitHub. No cambia código ni el APK.
+
 ## 2026-12-27 - Tamaños del widget y giro del teléfono (commit 00e9c40)
 
 ### Cambios

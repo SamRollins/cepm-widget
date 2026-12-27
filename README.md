@@ -8,10 +8,21 @@ la autonomía sobre una ventana de **10 días** y la fecha estimada de corte de 
 El widget cambia de diseño automáticamente según su tamaño en la pantalla de inicio:
 
 1. **Mini (1×1):** `CEPM · Balance`, botón `↻`, sin número de medidor, balance, días estimados y corte corto.
-2. **Horizontal (2×1):** balance, badge de estado/días (`10+ días`), `Corte aprox.`, `Actualizado`, `↻` y `Med. <id>`.
+2. **Horizontal (2×1 o ancho y bajo):** días restantes a la izquierda; badge de kWh, `Corte aprox.`, `Actualizado`, `↻` y `Med. <id>` a la derecha. Mide unos 100 dp de alto, así que también se usa cuando el teléfono está en horizontal y el widget queda ancho y bajo.
 3. **Estándar (2×2 — Barra):** barra horizontal de **10 segmentos**, indicador `10+ d` con rayo, `Corte aprox.`, lectura y actualización.
 4. **Radial (2×2 — Anillo):** anillo de **10 segmentos** (azul/celeste → amarillo/ámbar), rayo dentro del círculo sobre el balance y `Corte aprox.`.
 5. **Expandido (4×2 — Dashboard):** columna izquierda con balance, barra de 10 segmentos y corte; columna derecha con gráfico de 10 días (`Hoy` y proyección estimada), `Lectura` y `Dato`.
+
+## Tamaños y giro
+
+- Tamaño inicial: **4×2** (`minWidth` 250 dp, `minHeight` 120 dp).
+- Al redimensionar no baja de **110×110 dp** (2 columnas y 2 filas).
+- La variante se elige según el tamaño real:
+  - ancho menor que 110 dp → Mini;
+  - alto menor que 130 dp → Horizontal;
+  - ancho de 250 dp o más y alto de 175 dp o más → Expandido;
+  - el resto → 2×2 (Estándar o Radial, según la configuración).
+- Al girar el teléfono se leen los tamaños máximos (modo horizontal), así que el diseño cambia solo: un 4×2 girado (554×117 dp) pasa a Horizontal y un 4×3 girado (554×183 dp) pasa a Expandido.
 
 ## Configuración dinámica
 
