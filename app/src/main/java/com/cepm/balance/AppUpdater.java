@@ -86,10 +86,10 @@ final class AppUpdater {
         }
     }
 
-    static void checkForUpdate(Context context, CheckCallback callback) {
+    static void checkForUpdate(Context context, boolean includeBeta, CheckCallback callback) {
         String currentVersion = getInstalledVersionName(context);
-        // La app estable solo mira versiones estables; una beta instalada también ve betas.
-        boolean betaChannel = isBetaVersion(currentVersion);
+        // La casilla Beta de Actualizaciones decide si se miran también las betas.
+        boolean betaChannel = includeBeta;
         EXECUTOR.execute(() -> {
             HttpURLConnection conn = null;
             try {
