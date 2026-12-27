@@ -1,16 +1,23 @@
 package com.cepm.balance;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,6 +26,7 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
+    private ScrollView rootScroll;
     private TextView tvInstalledVersion;
     private TextView tvUpdateStatus;
     private TextView tvUpdateNotes;
@@ -26,6 +34,13 @@ public class MainActivity extends Activity {
     private TextView tvUpdateProgress;
     private Button btnUpdateAction;
     private Button btnCheckUpdates;
+
+    private LinearLayout llConfigCard;
+    private EditText etConfigMeter;
+    private RadioButton rbConfigBar;
+    private RadioButton rbConfigRadial;
+    private TextView tvConfigError;
+    private Button btnSaveConfig;
 
     private Button btnRefreshAll;
     private Button btnAddWidget;
@@ -36,12 +51,14 @@ public class MainActivity extends Activity {
     private File downloadedApk;
     private boolean pendingInstallPermission;
     private boolean isBusy;
+    private int configWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        SystemBarInsets.apply(findViewById(R.id.root_scroll));
+        rootScroll = findViewById(R.id.root_scroll);
+        SystemBarInsets.apply(rootScroll);
 
         tvInstalledVersion = findViewById(R.id.tv_installed_version);
         tvUpdateStatus = findViewById(R.id.tv_update_status);
@@ -50,6 +67,13 @@ public class MainActivity extends Activity {
         tvUpdateProgress = findViewById(R.id.tv_update_progress);
         btnUpdateAction = findViewById(R.id.btn_update_action);
         btnCheckUpdates = findViewById(R.id.btn_check_updates);
+
+        llConfigCard = findViewById(R.id.ll_config_card);
+        etConfigMeter = findViewById(R.id.et_meter);
+        rbConfigBar = findViewById(R.id.rb_style_bar);
+        rbConfigRadial = findViewById(R.id.rb_style_radial);
+        tvConfigError = findViewById(R.id.tv_config_error);
+        btnSaveConfig = findViewById(R.id.btn_save);
 
         btnRefreshAll = findViewById(R.id.btn_refresh_all);
         btnAddWidget = findViewById(R.id.btn_add_widget);
@@ -63,8 +87,185 @@ public class MainActivity extends Activity {
         btnCheckUpdates.setOnClickListener(v -> checkForUpdates());
         btnRefreshAll.setOnClickListener(v -> refreshAllWidgets());
         btnAddWidget.setOnClickListener(v -> requestAddWidget());
+        btnSaveConfig.setOnClickListener(v -> saveConfiguredWidget());
 
+        setupConfigureMode();
         checkForUpdates();
+    }
+
+    private void setupConfigureMode() {
+        Intent intent = getIntent();
+        int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+        if (intent != null) {
+            widgetId = intent.getIntExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID);
+        }
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            return;
+        }
+        setResult(RESULT_CANCELED);
+        configWidgetId = widgetId;
+        llConfigCard.setVisibility(View.VISIBLE);
+
+        String existingMeter = WidgetPrefs.getMeterId(this, widgetId);
+        if (!existingMeter.isEmpty()) {
+            etConfigMeter.setText(existingMeter);
+            etConfigMeter.setSelection(existingMeter.length());
+        }
+        if (WidgetState.STYLE_RADIAL.equals(WidgetPrefs.getStyle2x2(this, widgetId))) {
+            rbConfigRadial.setChecked(true);
+        } else {
+            rbConfigBar.setChecked(true);
+        }
+        rootScroll.post(() -> rootScroll.scrollTo(0, 0));
+    }
+
+    private void saveConfiguredWidget() {
+        if (configWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return;
+        String meterId = etConfigMeter.getText().toString().trim();
+        if (meterId.isEmpty()) {
+            tvConfigError.setText(R.string.config_meter_required);
+            tvConfigError.setVisibility(View.VISIBLE);
+            return;
+        }
+        tvConfigError.setVisibility(View.GONE);
+        String style = rbConfigRadial.isChecked()
+                ? WidgetState.STYLE_RADIAL
+                : WidgetState.STYLE_BAR;
+
+        applyConfig(configWidgetId, meterId, style);
+
+        Intent result = new Intent();
+        result.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, configWidgetId);
+        setResult(RESULT_OK, result);
+        finish();
+    }
+
+    private void applyConfig(int widgetId, String meterId, String style) {
+        WidgetPrefs.saveConfig(this, widgetId, meterId, style);
+
+        // Render immediately with current state and trigger background fetch.
+        AppWidgetManager manager = AppWidgetManager.getInstance(this);
+        BalanceWidgetProvider.renderWidget(this, manager, widgetId);
+        BalanceWidgetProvider.refreshSingleAsync(this, widgetId);
+        renderActiveWidgets();
+    }
+
+    private void showEditDialog(int widgetId) {
+        WidgetState state = WidgetPrefs.load(this, widgetId);
+        int pad = dp(20);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, dp(8), pad, 0);
+
+        TextView tvMeterLabel = new TextView(this);
+        tvMeterLabel.setText(R.string.config_meter_label);
+        tvMeterLabel.setTextColor(getColor(R.color.cepm_sky_light));
+        tvMeterLabel.setTextSize(13f);
+        tvMeterLabel.setTypeface(null, Typeface.BOLD);
+        container.addView(tvMeterLabel);
+
+        EditText etMeter = new EditText(this);
+        etMeter.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        etMeter.setSingleLine(true);
+        etMeter.setHint(R.string.config_meter_hint);
+        etMeter.setTextColor(getColor(R.color.widget_text));
+        etMeter.setHintTextColor(getColor(R.color.widget_muted));
+        etMeter.setTextSize(16f);
+        etMeter.setBackgroundResource(R.drawable.input_bg);
+        etMeter.setPadding(dp(14), 0, dp(14), 0);
+        if (!state.meterId.isEmpty()) {
+            etMeter.setText(state.meterId);
+            etMeter.setSelection(state.meterId.length());
+        }
+        LinearLayout.LayoutParams meterLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        meterLp.topMargin = dp(8);
+        etMeter.setLayoutParams(meterLp);
+        container.addView(etMeter);
+
+        TextView tvError = new TextView(this);
+        tvError.setTextColor(getColor(R.color.cepm_amber_glow));
+        tvError.setTextSize(13f);
+        tvError.setVisibility(View.GONE);
+        LinearLayout.LayoutParams errLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        errLp.topMargin = dp(6);
+        tvError.setLayoutParams(errLp);
+        container.addView(tvError);
+
+        TextView tvStyleLabel = new TextView(this);
+        tvStyleLabel.setText(R.string.config_style_label);
+        tvStyleLabel.setTextColor(getColor(R.color.cepm_sky_light));
+        tvStyleLabel.setTextSize(13f);
+        tvStyleLabel.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams styleLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        styleLp.topMargin = dp(20);
+        tvStyleLabel.setLayoutParams(styleLp);
+        container.addView(tvStyleLabel);
+
+        ColorStateList tint = ColorStateList.valueOf(getColor(R.color.cepm_sun_yellow));
+
+        RadioGroup rgStyle = new RadioGroup(this);
+        rgStyle.setOrientation(RadioGroup.VERTICAL);
+        LinearLayout.LayoutParams rgLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        rgLp.topMargin = dp(8);
+        rgStyle.setLayoutParams(rgLp);
+
+        RadioButton rbBar = new RadioButton(this);
+        rbBar.setText(R.string.config_style_bar);
+        rbBar.setTextColor(getColor(R.color.widget_text));
+        rbBar.setTextSize(15f);
+        rbBar.setButtonTintList(tint);
+        rbBar.setPadding(dp(6), dp(8), dp(6), dp(8));
+
+        RadioButton rbRadial = new RadioButton(this);
+        rbRadial.setText(R.string.config_style_radial);
+        rbRadial.setTextColor(getColor(R.color.widget_text));
+        rbRadial.setTextSize(15f);
+        rbRadial.setButtonTintList(tint);
+        rbRadial.setPadding(dp(6), dp(8), dp(6), dp(8));
+
+        rgStyle.addView(rbBar);
+        rgStyle.addView(rbRadial);
+        if (WidgetState.STYLE_RADIAL.equals(state.style2x2)) {
+            rbRadial.setChecked(true);
+        } else {
+            rbBar.setChecked(true);
+        }
+        container.addView(rgStyle);
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.config_edit_title)
+                .setView(container)
+                .setPositiveButton(R.string.config_save, null)
+                .setNegativeButton(R.string.config_cancel, null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String meterId = etMeter.getText().toString().trim();
+                    if (meterId.isEmpty()) {
+                        tvError.setText(R.string.config_meter_required);
+                        tvError.setVisibility(View.VISIBLE);
+                        return;
+                    }
+                    String style = rbRadial.isChecked()
+                            ? WidgetState.STYLE_RADIAL
+                            : WidgetState.STYLE_BAR;
+                    applyConfig(widgetId, meterId, style);
+                    dialog.dismiss();
+                }));
+        dialog.show();
     }
 
     @Override
@@ -311,11 +512,7 @@ public class MainActivity extends Activity {
             btnConfig.setPadding(dp(12), dp(6), dp(12), dp(6));
             btnConfig.setMinHeight(0);
             btnConfig.setMinimumHeight(0);
-            btnConfig.setOnClickListener(v -> {
-                Intent intent = new Intent(this, WidgetConfigActivity.class);
-                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-                startActivity(intent);
-            });
+            btnConfig.setOnClickListener(v -> showEditDialog(widgetId));
 
             row.addView(info);
             row.addView(btnConfig);
