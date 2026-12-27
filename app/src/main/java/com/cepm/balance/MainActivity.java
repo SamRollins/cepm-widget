@@ -28,7 +28,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private ScrollView rootScroll;
+    private TextView tvHeaderTitle;
     private TextView tvInstalledVersion;
+    private LinearLayout llUpdatesCard;
     private TextView tvUpdateStatus;
     private TextView tvUpdateNotes;
     private ProgressBar pbUpdateProgress;
@@ -44,6 +46,7 @@ public class MainActivity extends Activity {
     private TextView tvConfigError;
     private Button btnSaveConfig;
 
+    private LinearLayout llWidgetsCard;
     private Button btnRefreshAll;
     private Button btnAddWidget;
     private TextView tvWidgetsEmpty;
@@ -53,6 +56,7 @@ public class MainActivity extends Activity {
     private File downloadedApk;
     private boolean pendingInstallPermission;
     private boolean isBusy;
+    private boolean isAppWidgetConfigureAction;
     private int configWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
 
     @Override
@@ -62,7 +66,9 @@ public class MainActivity extends Activity {
         rootScroll = findViewById(R.id.root_scroll);
         SystemBarInsets.apply(rootScroll);
 
+        tvHeaderTitle = findViewById(R.id.tv_header_title);
         tvInstalledVersion = findViewById(R.id.tv_installed_version);
+        llUpdatesCard = findViewById(R.id.ll_updates_card);
         tvUpdateStatus = findViewById(R.id.tv_update_status);
         tvUpdateNotes = findViewById(R.id.tv_update_notes);
         pbUpdateProgress = findViewById(R.id.pb_update_progress);
@@ -80,6 +86,7 @@ public class MainActivity extends Activity {
         tvConfigError = findViewById(R.id.tv_config_error);
         btnSaveConfig = findViewById(R.id.btn_save);
 
+        llWidgetsCard = findViewById(R.id.ll_widgets_card);
         btnRefreshAll = findViewById(R.id.btn_refresh_all);
         btnAddWidget = findViewById(R.id.btn_add_widget);
         tvWidgetsEmpty = findViewById(R.id.tv_widgets_empty);
@@ -99,45 +106,71 @@ public class MainActivity extends Activity {
         });
 
         setupConfigureMode(getIntent());
-        checkForUpdates();
+        if (configWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            checkForUpdates();
+        }
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        boolean wasConfigureMode = configWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID;
         setupConfigureMode(intent);
+        if (wasConfigureMode && configWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            checkForUpdates();
+        }
     }
 
     private void setupConfigureMode(Intent intent) {
         int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+        boolean configureAction = false;
         if (intent != null) {
+            configureAction = AppWidgetManager.ACTION_APPWIDGET_CONFIGURE.equals(intent.getAction());
             widgetId = intent.getIntExtra(
                     AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);
         }
-        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-            configWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
-            llConfigCard.setVisibility(View.GONE);
-            tvConfigError.setVisibility(View.GONE);
+        String existingMeter = widgetId == AppWidgetManager.INVALID_APPWIDGET_ID
+                ? ""
+                : WidgetPrefs.getMeterId(this, widgetId);
+
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || !existingMeter.isEmpty()) {
+            if (configureAction && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                Intent result = new Intent();
+                result.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+                setResult(RESULT_OK, result);
+            }
+            isAppWidgetConfigureAction = false;
+            showNormalMode();
             return;
         }
+
         setResult(RESULT_CANCELED);
+        isAppWidgetConfigureAction = configureAction;
         configWidgetId = widgetId;
+        tvHeaderTitle.setText(R.string.config_title);
         llConfigCard.setVisibility(View.VISIBLE);
+        llUpdatesCard.setVisibility(View.GONE);
+        llWidgetsCard.setVisibility(View.GONE);
         tvConfigError.setVisibility(View.GONE);
 
-        String existingMeter = WidgetPrefs.getMeterId(this, widgetId);
-        etConfigMeter.setText(existingMeter);
-        if (!existingMeter.isEmpty()) {
-            etConfigMeter.setSelection(existingMeter.length());
-        }
+        etConfigMeter.setText("");
         if (WidgetState.STYLE_RADIAL.equals(WidgetPrefs.getStyle2x2(this, widgetId))) {
             rbConfigRadial.setChecked(true);
         } else {
             rbConfigBar.setChecked(true);
         }
         rootScroll.post(() -> rootScroll.scrollTo(0, 0));
+    }
+
+    private void showNormalMode() {
+        configWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+        tvHeaderTitle.setText(R.string.app_name);
+        llConfigCard.setVisibility(View.GONE);
+        llUpdatesCard.setVisibility(View.VISIBLE);
+        llWidgetsCard.setVisibility(View.VISIBLE);
+        tvConfigError.setVisibility(View.GONE);
     }
 
     private void saveConfiguredWidget() {
@@ -153,12 +186,20 @@ public class MainActivity extends Activity {
                 ? WidgetState.STYLE_RADIAL
                 : WidgetState.STYLE_BAR;
 
-        applyConfig(configWidgetId, meterId, style);
+        int savedWidgetId = configWidgetId;
+        boolean finishAfterSave = isAppWidgetConfigureAction;
+        applyConfig(savedWidgetId, meterId, style);
 
-        Intent result = new Intent();
-        result.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, configWidgetId);
-        setResult(RESULT_OK, result);
-        finish();
+        if (finishAfterSave) {
+            Intent result = new Intent();
+            result.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, savedWidgetId);
+            setResult(RESULT_OK, result);
+            finish();
+        } else {
+            isAppWidgetConfigureAction = false;
+            showNormalMode();
+            checkForUpdates();
+        }
     }
 
     private void applyConfig(int widgetId, String meterId, String style) {

@@ -216,7 +216,9 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
         if (state.meterId.isEmpty()) {
             Intent config = new Intent(context, MainActivity.class)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             bodyPi = PendingIntent.getActivity(
                     context, widgetId * 10 + 2, config,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
