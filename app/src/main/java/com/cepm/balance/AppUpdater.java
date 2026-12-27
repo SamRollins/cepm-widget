@@ -23,6 +23,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -31,6 +32,8 @@ final class AppUpdater {
     static final String REPO_SLUG = "SamRollins/cepm-widget";
     private static final String LATEST_RELEASE_URL =
             "https://api.github.com/repos/" + REPO_SLUG + "/releases/latest";
+    private static final String RELEASES_URL =
+            "https://api.github.com/repos/" + REPO_SLUG + "/releases?per_page=30";
     private static final String USER_AGENT = "cepm-balance-widget-android";
     private static final int CONNECT_TIMEOUT_MS = 12_000;
     private static final int READ_TIMEOUT_MS = 20_000;
@@ -85,10 +88,12 @@ final class AppUpdater {
 
     static void checkForUpdate(Context context, CheckCallback callback) {
         String currentVersion = getInstalledVersionName(context);
+        // La app estable solo mira versiones estables; una beta instalada también ve betas.
+        boolean betaChannel = isBetaVersion(currentVersion);
         EXECUTOR.execute(() -> {
             HttpURLConnection conn = null;
             try {
-                conn = openWithRedirects(LATEST_RELEASE_URL, true);
+                conn = openWithRedirects(betaChannel ? RELEASES_URL : LATEST_RELEASE_URL, true);
                 int code = conn.getResponseCode();
                 if (code == HttpURLConnection.HTTP_NOT_FOUND) {
                     MAIN.post(() -> callback.onError("Aún no hay releases publicadas en GitHub."));
@@ -100,33 +105,28 @@ final class AppUpdater {
                 }
 
                 String jsonText = readStream(conn.getInputStream());
-                JSONObject json = new JSONObject(jsonText);
-                String tagName = json.optString("tag_name", "").trim();
-                String name = json.optString("name", tagName).trim();
-                String body = json.optString("body", "").trim();
-                String htmlUrl = json.optString("html_url", "");
-
-                String apkName = "";
-                String apkUrl = "";
-                long apkSize = -1L;
-
-                JSONArray assets = json.optJSONArray("assets");
-                if (assets != null) {
-                    for (int i = 0; i < assets.length(); i++) {
-                        JSONObject asset = assets.optJSONObject(i);
-                        if (asset == null) continue;
-                        String assetName = asset.optString("name", "");
-                        if (assetName.toLowerCase().endsWith(".apk")) {
-                            apkName = assetName;
-                            apkUrl = asset.optString("browser_download_url", "");
-                            apkSize = asset.optLong("size", -1L);
-                            break;
+                ReleaseInfo info;
+                if (betaChannel) {
+                    JSONArray releases = new JSONArray(jsonText);
+                    ReleaseInfo best = null;
+                    for (int i = 0; i < releases.length(); i++) {
+                        JSONObject json = releases.optJSONObject(i);
+                        if (json == null || json.optBoolean("draft", false)) continue;
+                        ReleaseInfo candidate = parseRelease(json);
+                        if (candidate.tagName.isEmpty()) continue;
+                        if (best == null || isNewerVersion(candidate.tagName, best.tagName)) {
+                            best = candidate;
                         }
                     }
+                    if (best == null) {
+                        MAIN.post(() -> callback.onError("Aún no hay releases publicadas en GitHub."));
+                        return;
+                    }
+                    info = best;
+                } else {
+                    info = parseRelease(new JSONObject(jsonText));
                 }
-
-                ReleaseInfo info = new ReleaseInfo(tagName, name, body, htmlUrl, apkName, apkUrl, apkSize);
-                boolean available = isNewerVersion(tagName, currentVersion);
+                boolean available = isNewerVersion(info.tagName, currentVersion);
                 MAIN.post(() -> callback.onResult(info, available));
             } catch (Exception e) {
                 String msg = e.getMessage() != null && !e.getMessage().isEmpty()
@@ -137,6 +137,34 @@ final class AppUpdater {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    private static ReleaseInfo parseRelease(JSONObject json) {
+        String tagName = json.optString("tag_name", "").trim();
+        String name = json.optString("name", tagName).trim();
+        String body = json.optString("body", "").trim();
+        String htmlUrl = json.optString("html_url", "");
+
+        String apkName = "";
+        String apkUrl = "";
+        long apkSize = -1L;
+
+        JSONArray assets = json.optJSONArray("assets");
+        if (assets != null) {
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject asset = assets.optJSONObject(i);
+                if (asset == null) continue;
+                String assetName = asset.optString("name", "");
+                if (assetName.toLowerCase().endsWith(".apk")) {
+                    apkName = assetName;
+                    apkUrl = asset.optString("browser_download_url", "");
+                    apkSize = asset.optLong("size", -1L);
+                    break;
+                }
+            }
+        }
+
+        return new ReleaseInfo(tagName, name, body, htmlUrl, apkName, apkUrl, apkSize);
     }
 
     static void downloadApk(Context context, ReleaseInfo release, DownloadCallback callback) {
@@ -238,6 +266,8 @@ final class AppUpdater {
     }
 
     static boolean isNewerVersion(String remoteRaw, String localRaw) {
+        boolean remoteBeta = isBetaVersion(remoteRaw);
+        boolean localBeta = isBetaVersion(localRaw);
         List<Integer> remote = parseVersionParts(remoteRaw);
         List<Integer> local = parseVersionParts(localRaw);
         if (remote.isEmpty() || local.isEmpty()) {
@@ -253,7 +283,12 @@ final class AppUpdater {
                 return r > l;
             }
         }
-        return false;
+        // Mismo número: una versión estable es más nueva que una beta.
+        return localBeta && !remoteBeta;
+    }
+
+    static boolean isBetaVersion(String raw) {
+        return raw != null && raw.toLowerCase(Locale.ROOT).contains("beta");
     }
 
     private static String stripPrefix(String v) {
