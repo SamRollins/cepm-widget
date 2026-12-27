@@ -11,7 +11,14 @@ Por qué: <Problema que resuelve y beneficio para ti.>
 ```
 
 Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los bloques.
-Un solo tema por commit.
+Un commit puede agrupar varios cambios; el título y los bloques los resumen todos.
+
+## 2026.12.27
+Prueba cambios en beta antes de publicarlos para todos
+
+Qué: La rama `main` sigue publicando versiones estables (`v1.0.N`, marcadas como último lanzamiento). La rama nueva `beta` publica versiones de prueba (`v1.0.N-beta`) marcadas como pre-release, con un aviso en las notas. Las dos usan la misma firma: puedes instalar una beta encima de la estable y volver a la estable sin desinstalar. El actualizador de la app solo mira versiones estables, así que quien tiene la app normal no recibe betas. Límite: para probar una beta hay que descargar el APK a mano desde la página de la release.
+
+Por qué: Antes cada commit a `main` salía directo como versión para todos. Con una rama beta puedes agrupar cambios, probarlos en el teléfono y pasar a estable solo cuando funcionen.
 
 ## 2026.12.27
 Muestra el changelog en la página de la release

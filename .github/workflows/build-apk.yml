@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - beta
   workflow_dispatch:
 
 permissions:
@@ -14,6 +15,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Resolve version and channel
+        run: |
+          RUN="${{ github.run_number }}"
+          if [ "${{ github.ref }}" = "refs/heads/beta" ]; then
+            echo "CHANNEL=beta" >> "$GITHUB_ENV"
+            echo "VERSION_NAME=1.0.${RUN}-beta" >> "$GITHUB_ENV"
+            echo "VERSION_TAG=v1.0.${RUN}-beta" >> "$GITHUB_ENV"
+            echo "APK_NAME=cepm-balance-widget-v1.0.${RUN}-beta.apk" >> "$GITHUB_ENV"
+            echo "PRERELEASE=true" >> "$GITHUB_ENV"
+            echo "MAKE_LATEST=false" >> "$GITHUB_ENV"
+          else
+            echo "CHANNEL=stable" >> "$GITHUB_ENV"
+            echo "VERSION_NAME=1.0.${RUN}" >> "$GITHUB_ENV"
+            echo "VERSION_TAG=v1.0.${RUN}" >> "$GITHUB_ENV"
+            echo "APK_NAME=cepm-balance-widget-v1.0.${RUN}.apk" >> "$GITHUB_ENV"
+            echo "PRERELEASE=false" >> "$GITHUB_ENV"
+            echo "MAKE_LATEST=true" >> "$GITHUB_ENV"
+          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -41,17 +61,17 @@ jobs:
           CEPM_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           CEPM_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           CEPM_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=${{ env.VERSION_NAME }}
 
       - name: Rename APK with version
-        run: |
-          VERSION="1.0.${{ github.run_number }}"
-          cp app/build/outputs/apk/debug/app-debug.apk "cepm-balance-widget-v${VERSION}.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "${{ env.APK_NAME }}"
 
       - name: Prepare release notes
         run: |
           python3 - <<'PY'
-          import re
+          import os, re
+          channel = os.environ.get("CHANNEL", "stable")
+          sha = os.environ.get("GITHUB_SHA", "")
           text = open("CHANGELOG.md", encoding="utf-8").read()
           m = re.search(r"^## (.+?)\n(.+?)\n\n(.*?)(?=^## |\Z)", text, re.S | re.M)
           if m:
@@ -60,21 +80,24 @@ jobs:
               body = m.group(3).strip()
               notes = "### " + date + "\n\n**" + title + "**\n\n" + body + "\n"
           else:
-              notes = "Build automático del commit `${{ github.sha }}`.\n"
+              notes = "Build automático del commit `" + sha + "`.\n"
+          if channel == "beta":
+              notes = "> Versión beta de prueba. No se ofrece en el actualizador de la app.\n\n" + notes
           open("release_body.md", "w", encoding="utf-8").write(notes)
           PY
           cat release_body.md
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cepm-balance-widget-v1.0.${{ github.run_number }}
-          path: cepm-balance-widget-v1.0.${{ github.run_number }}.apk
+          name: cepm-balance-widget-${{ env.VERSION_TAG }}
+          path: ${{ env.APK_NAME }}
 
       - name: Publish APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: "v1.0.${{ github.run_number }}"
+          tag_name: ${{ env.VERSION_TAG }}
+          name: ${{ env.VERSION_TAG }}
           body_path: release_body.md
-          files: cepm-balance-widget-v1.0.${{ github.run_number }}.apk
-          make_latest: "true"
+          prerelease: ${{ env.PRERELEASE }}
+          make_latest: ${{ env.MAKE_LATEST }}
+          files: ${{ env.APK_NAME }}

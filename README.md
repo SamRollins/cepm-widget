@@ -24,6 +24,12 @@ El widget cambia de diseño automáticamente según su tamaño en la pantalla de
   - el resto → 2×2 (Estándar o Radial, según la configuración).
 - Al girar el teléfono se leen los tamaños máximos (modo horizontal), así que el diseño cambia solo: un 4×2 girado (554×117 dp) pasa a Horizontal y un 4×3 girado (554×183 dp) pasa a Expandido.
 
+## Ramas y releases
+
+- `main`: versiones estables (`v1.0.N`). GitHub las marca como último lanzamiento y la app las busca para actualizarse.
+- `beta`: versiones de prueba (`v1.0.N-beta`), marcadas como pre-release. La app no las ofrece; se instalan a mano desde la página de la release.
+- Las dos ramas usan la misma firma: puedes pasar de una beta a una estable (o al revés) sin desinstalar.
+
 ## Configuración dinámica
 
 Al agregar o reconfigurar el widget (mantener presionado → editar/configurar) solicita:
