@@ -12,6 +12,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.util.Locale;
@@ -24,8 +25,10 @@ public class MainActivity extends Activity {
     private ProgressBar pbUpdateProgress;
     private TextView tvUpdateProgress;
     private Button btnUpdateAction;
+    private Button btnCheckUpdates;
 
     private Button btnRefreshAll;
+    private Button btnAddWidget;
     private TextView tvWidgetsEmpty;
     private LinearLayout llWidgetsContainer;
 
@@ -45,8 +48,10 @@ public class MainActivity extends Activity {
         pbUpdateProgress = findViewById(R.id.pb_update_progress);
         tvUpdateProgress = findViewById(R.id.tv_update_progress);
         btnUpdateAction = findViewById(R.id.btn_update_action);
+        btnCheckUpdates = findViewById(R.id.btn_check_updates);
 
         btnRefreshAll = findViewById(R.id.btn_refresh_all);
+        btnAddWidget = findViewById(R.id.btn_add_widget);
         tvWidgetsEmpty = findViewById(R.id.tv_widgets_empty);
         llWidgetsContainer = findViewById(R.id.ll_widgets_container);
 
@@ -54,7 +59,9 @@ public class MainActivity extends Activity {
         tvInstalledVersion.setText("v" + version);
 
         btnUpdateAction.setOnClickListener(v -> onUpdateButtonClicked());
+        btnCheckUpdates.setOnClickListener(v -> checkForUpdates());
         btnRefreshAll.setOnClickListener(v -> refreshAllWidgets());
+        btnAddWidget.setOnClickListener(v -> requestAddWidget());
 
         checkForUpdates();
     }
@@ -71,6 +78,7 @@ public class MainActivity extends Activity {
             } else {
                 tvUpdateStatus.setText(R.string.update_permission_needed);
                 btnUpdateAction.setText(R.string.update_btn_install);
+                btnUpdateAction.setVisibility(View.VISIBLE);
                 btnUpdateAction.setEnabled(true);
             }
         }
@@ -89,9 +97,11 @@ public class MainActivity extends Activity {
     }
 
     private void checkForUpdates() {
+        if (isBusy) return;
         isBusy = true;
         btnUpdateAction.setEnabled(false);
-        btnUpdateAction.setText(R.string.update_btn_checking);
+        btnCheckUpdates.setEnabled(false);
+        btnCheckUpdates.setText(R.string.update_btn_checking);
         tvUpdateStatus.setText(R.string.update_status_checking);
         tvUpdateNotes.setVisibility(View.GONE);
         pbUpdateProgress.setVisibility(View.GONE);
@@ -101,7 +111,8 @@ public class MainActivity extends Activity {
             @Override
             public void onResult(AppUpdater.ReleaseInfo release, boolean updateAvailable) {
                 isBusy = false;
-                btnUpdateAction.setEnabled(true);
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_btn_check);
                 if (updateAvailable) {
                     latestRelease = release;
                     downloadedApk = null;
@@ -114,25 +125,28 @@ public class MainActivity extends Activity {
                     if (release.apkUrl.isEmpty()) {
                         tvUpdateStatus.setText(getString(R.string.update_status_no_apk, label));
                         latestRelease = null;
-                        btnUpdateAction.setText(R.string.update_btn_check);
+                        btnUpdateAction.setVisibility(View.GONE);
                     } else {
                         btnUpdateAction.setText(R.string.update_btn_download);
+                        btnUpdateAction.setEnabled(true);
+                        btnUpdateAction.setVisibility(View.VISIBLE);
                     }
                 } else {
                     latestRelease = null;
                     downloadedApk = null;
                     String current = "v" + AppUpdater.getInstalledVersionName(MainActivity.this);
                     tvUpdateStatus.setText(getString(R.string.update_status_up_to_date, current));
-                    btnUpdateAction.setText(R.string.update_btn_check);
+                    btnUpdateAction.setVisibility(View.GONE);
                 }
             }
 
             @Override
             public void onError(String message) {
                 isBusy = false;
-                btnUpdateAction.setEnabled(true);
+                btnCheckUpdates.setEnabled(true);
+                btnCheckUpdates.setText(R.string.update_btn_check);
+                btnUpdateAction.setVisibility(View.GONE);
                 tvUpdateStatus.setText(message);
-                btnUpdateAction.setText(R.string.update_btn_check);
             }
         });
     }
@@ -140,6 +154,7 @@ public class MainActivity extends Activity {
     private void startDownload(AppUpdater.ReleaseInfo release) {
         isBusy = true;
         btnUpdateAction.setEnabled(false);
+        btnCheckUpdates.setEnabled(false);
         btnUpdateAction.setText(R.string.update_btn_downloading);
         tvUpdateStatus.setText(getString(R.string.update_status_downloading, release.tagName));
         pbUpdateProgress.setVisibility(View.VISIBLE);
@@ -169,10 +184,12 @@ public class MainActivity extends Activity {
             public void onComplete(File apkFile) {
                 isBusy = false;
                 downloadedApk = apkFile;
+                btnCheckUpdates.setEnabled(true);
                 pbUpdateProgress.setIndeterminate(false);
                 pbUpdateProgress.setProgress(100);
                 tvUpdateStatus.setText(R.string.update_status_ready);
                 btnUpdateAction.setText(R.string.update_btn_install);
+                btnUpdateAction.setVisibility(View.VISIBLE);
                 btnUpdateAction.setEnabled(true);
                 launchInstaller(apkFile);
             }
@@ -180,10 +197,12 @@ public class MainActivity extends Activity {
             @Override
             public void onError(String message) {
                 isBusy = false;
+                btnCheckUpdates.setEnabled(true);
                 pbUpdateProgress.setVisibility(View.GONE);
                 tvUpdateProgress.setVisibility(View.GONE);
                 tvUpdateStatus.setText(message);
                 btnUpdateAction.setText(R.string.update_btn_download);
+                btnUpdateAction.setVisibility(View.VISIBLE);
                 btnUpdateAction.setEnabled(true);
             }
         });
@@ -194,6 +213,19 @@ public class MainActivity extends Activity {
         if (!launched) {
             pendingInstallPermission = true;
             tvUpdateStatus.setText(R.string.update_permission_needed);
+        }
+    }
+
+    private void requestAddWidget() {
+        AppWidgetManager manager = AppWidgetManager.getInstance(this);
+        if (!manager.isRequestPinAppWidgetSupported()) {
+            Toast.makeText(this, R.string.main_add_widget_unsupported, Toast.LENGTH_LONG).show();
+            return;
+        }
+        ComponentName provider = new ComponentName(this, BalanceWidgetProvider.class);
+        boolean requested = manager.requestPinAppWidget(provider, null, null);
+        if (!requested) {
+            Toast.makeText(this, R.string.main_add_widget_unsupported, Toast.LENGTH_LONG).show();
         }
     }
 

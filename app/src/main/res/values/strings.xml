@@ -16,7 +16,7 @@
     <string name="config_meter_required">Ingresa un número de medidor válido.</string>
 
     <string name="update_section_title">Actualizaciones</string>
-    <string name="update_status_idle">Pulsa el botón para comprobar si hay una nueva versión en GitHub.</string>
+    <string name="update_status_idle">Pulsa Buscar actualizaciones para comprobar si hay una nueva versión en GitHub.</string>
     <string name="update_status_checking">Buscando actualizaciones…</string>
     <string name="update_status_up_to_date">Tienes la última versión (%1$s).</string>
     <string name="update_status_available">Nueva versión disponible: %1$s</string>
@@ -33,8 +33,10 @@
 
     <string name="main_widgets_title">Widgets activos</string>
     <string name="main_refresh_all">Actualizar</string>
-    <string name="main_widgets_empty">Aún no has agregado el widget. Mantén presionada la pantalla de inicio, abre Widgets y arrastra Balance CEPM.</string>
+    <string name="main_widgets_empty">Aún no has agregado el widget. Toca Añadir widget o mantén presionada la pantalla de inicio, abre Widgets y arrastra Balance CEPM.</string>
     <string name="main_widget_unconfigured">Sin configurar</string>
     <string name="main_widget_meter">Med. %1$s</string>
     <string name="main_widget_configure">Editar</string>
+    <string name="main_add_widget">Añadir widget</string>
+    <string name="main_add_widget_unsupported">Tu lanzador no permite añadir el widget desde la app. Mantén presionada la pantalla de inicio, abre Widgets y arrastra Balance CEPM.</string>
 </resources>

@@ -17,6 +17,43 @@ Motivo: <por qué se hizo>
 Prueba: <cómo comprobarlo>
 ```
 
+## 2026-12-27 - Cabecera, buscar actualizaciones y añadir widget
+
+### Cambios
+
+- `activity_main.xml`: "CEPM · Balance" y el badge de versión (`v1.0`) ahora
+  están en la misma fila, alineados; "Balance CEPM" queda debajo.
+- `activity_main.xml`: nuevo botón "Buscar actualizaciones"
+  (`btn_check_updates`) siempre visible en el cuadro de actualizaciones. El
+  botón principal (`btn_update_action`) solo aparece cuando hay una descarga
+  o una instalación pendiente.
+- `MainActivity.java`: la búsqueda de actualizaciones usa el botón nuevo, lo
+  desactiva mientras busca y lo devuelve a "Buscar actualizaciones" al
+  terminar. También se desactiva mientras se descarga un APK.
+- `activity_main.xml` y `MainActivity.java`: nuevo botón "Añadir widget" en
+  el cuadro "Widgets activos". Usa `requestPinAppWidget` para pedir al
+  lanzador que fije el widget; el lanzador abre luego la configuración del
+  medidor. Si el lanzador no admite esta opción, muestra un aviso con los
+  pasos manuales.
+- `strings.xml`: nuevas cadenas `main_add_widget` y
+  `main_add_widget_unsupported`. El texto de ayuda sin widgets ahora menciona
+  el botón.
+
+### Motivo
+
+- La cabecera dejaba "CEPM · Balance" más alto que el badge de versión.
+- Al haber una actualización, el botón cambiaba a "Descargar e instalar" y
+  desaparecía la opción de buscar de nuevo.
+- La app solo explicaba cómo añadir el widget a mano.
+
+### Prueba
+
+- Abrir la app: "CEPM · Balance" y "vX" deben quedar a la misma altura.
+- En Actualizaciones: "Buscar actualizaciones" debe estar siempre visible; si
+  hay versión nueva, aparece además "Descargar e instalar".
+- En Widgets activos: tocar "Añadir widget" debe abrir el cuadro del lanzador
+  para fijar el widget y luego la pantalla del medidor.
+
 ## 2026-12-27 - README con tamaños y giro
 
 ### Cambios
