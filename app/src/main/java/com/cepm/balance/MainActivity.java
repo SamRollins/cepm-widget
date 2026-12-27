@@ -89,12 +89,18 @@ public class MainActivity extends Activity {
         btnAddWidget.setOnClickListener(v -> requestAddWidget());
         btnSaveConfig.setOnClickListener(v -> saveConfiguredWidget());
 
-        setupConfigureMode();
+        setupConfigureMode(getIntent());
         checkForUpdates();
     }
 
-    private void setupConfigureMode() {
-        Intent intent = getIntent();
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        setupConfigureMode(intent);
+    }
+
+    private void setupConfigureMode(Intent intent) {
         int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
         if (intent != null) {
             widgetId = intent.getIntExtra(
@@ -102,15 +108,19 @@ public class MainActivity extends Activity {
                     AppWidgetManager.INVALID_APPWIDGET_ID);
         }
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            configWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+            llConfigCard.setVisibility(View.GONE);
+            tvConfigError.setVisibility(View.GONE);
             return;
         }
         setResult(RESULT_CANCELED);
         configWidgetId = widgetId;
         llConfigCard.setVisibility(View.VISIBLE);
+        tvConfigError.setVisibility(View.GONE);
 
         String existingMeter = WidgetPrefs.getMeterId(this, widgetId);
+        etConfigMeter.setText(existingMeter);
         if (!existingMeter.isEmpty()) {
-            etConfigMeter.setText(existingMeter);
             etConfigMeter.setSelection(existingMeter.length());
         }
         if (WidgetState.STYLE_RADIAL.equals(WidgetPrefs.getStyle2x2(this, widgetId))) {
