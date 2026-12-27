@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        SystemBarInsets.apply(findViewById(R.id.root_scroll));
 
         tvInstalledVersion = findViewById(R.id.tv_installed_version);
         tvUpdateStatus = findViewById(R.id.tv_update_status);
