@@ -10,6 +10,7 @@ import java.util.List;
 
 final class WidgetPrefs {
     private static final String PREFS = "cepm_widget_v2";
+    private static final String KEY_INCLUDE_BETA = "include_beta";
     private static final long STALE_AFTER_MS = 24L * 60L * 60L * 1000L;
     private static final int MAX_HISTORY = 10;
 
@@ -21,6 +22,14 @@ final class WidgetPrefs {
 
     private static String k(int widgetId, String suffix) {
         return "w_" + widgetId + "_" + suffix;
+    }
+
+    static boolean isIncludeBeta(Context context) {
+        return prefs(context).getBoolean(KEY_INCLUDE_BETA, false);
+    }
+
+    static void setIncludeBeta(Context context, boolean include) {
+        prefs(context).edit().putBoolean(KEY_INCLUDE_BETA, include).apply();
     }
 
     static void saveConfig(Context context, int widgetId, String meterId, String style2x2) {

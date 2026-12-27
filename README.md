@@ -27,7 +27,7 @@ El widget cambia de diseño automáticamente según su tamaño en la pantalla de
 ## Ramas y releases
 
 - `main`: versiones estables (`v1.0.N`). GitHub las marca como último lanzamiento. Una app estable solo recibe actualizaciones estables.
-- `beta`: versiones de prueba (`v1.0.N-beta`), marcadas como pre-release. Una app estable no las ofrece; si tienes una beta instalada, "Buscar actualizaciones" sí ve las betas nuevas y también las estables más recientes. También se pueden instalar a mano desde la página de la release.
+- `beta`: versiones de prueba (`v1.0.N-beta`), marcadas como pre-release. La casilla **Beta** de la tarjeta Actualizaciones decide si "Buscar actualizaciones" incluye las betas: empieza desmarcada y solo ofrece estables; si la marcas, ofrece la beta más nueva y también las estables más recientes. También se pueden instalar a mano desde la página de la release.
 - Las dos ramas usan la misma firma: puedes pasar de una beta a una estable (o al revés) sin desinstalar.
 - La app compila con `compileSdk 36` y `targetSdk 36` (Android 16), con Android Gradle Plugin 8.11.1 y Gradle 8.13.
 

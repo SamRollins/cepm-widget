@@ -14,6 +14,13 @@ Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los b
 Un commit puede agrupar varios cambios; el título y los bloques los resumen todos.
 
 ## 2026.12.27
+Permite elegir si Actualizaciones incluye versiones beta
+
+Qué: La tarjeta Actualizaciones tiene una casilla "Beta" a la derecha del título. Empieza desmarcada: con la casilla vacía, "Buscar actualizaciones" solo ofrece versiones estables, aunque tengas una beta instalada. Si la marcas, la búsqueda incluye las versiones beta publicadas y ofrece la más nueva; la elección se guarda y se aplica en la siguiente búsqueda. El aviso de las releases beta ahora dice que la app la ofrece solo al marcar la casilla Beta y que la app estable no la recibe. Límite: no probado en el teléfono desde aquí; las notas de las betas ya publicadas no cambian.
+
+Por qué: El aviso decía que la app no ofrecía betas cuando la app beta ya las ofrecía, y no había forma de elegir si buscar versiones beta.
+
+## 2026.12.27
 Muestra las notas de la actualización como texto limpio
 
 Qué: La app quita las marcas de Markdown de las notas de la release antes de mostrarlas en Actualizaciones: el encabezado de la fecha, los asteriscos dobles del título, las comillas invertidas de los nombres de archivo y el signo > del aviso de versión beta. Las notas se leen con la fecha, el título y los bloques "Qué" y "Por qué", igual que en el CHANGELOG. Límite: no probado en el teléfono desde aquí; la página de la release en GitHub no cambia.

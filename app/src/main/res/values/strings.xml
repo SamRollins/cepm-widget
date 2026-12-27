@@ -18,6 +18,7 @@
     <string name="config_meter_required">Ingresa un número de medidor válido.</string>
 
     <string name="update_section_title">Actualizaciones</string>
+    <string name="update_include_beta">Beta</string>
     <string name="update_status_idle">Pulsa Buscar actualizaciones para comprobar si hay una nueva versión en GitHub.</string>
     <string name="update_status_checking">Buscando actualizaciones…</string>
     <string name="update_status_up_to_date">Tienes la última versión (%1$s).</string>
