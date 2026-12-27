@@ -14,6 +14,13 @@ Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los b
 Un commit puede agrupar varios cambios; el título y los bloques los resumen todos.
 
 ## 2026.12.27
+Mantén una sola pantalla de la app al configurar el widget
+
+Qué: La pantalla principal se declara como instancia única (`singleTask`) y lee el widget pendiente también cuando la app ya estaba abierta (`onNewIntent`). Al añadir el widget o tocar uno sin configurar se reutiliza la misma pantalla de la app: si ya estaba abierta, la tarjeta de configuración aparece en esa misma pantalla y no se abre una copia nueva. Al abrir la app desde el icono se oculta la tarjeta y se ve la pantalla normal. Límite: no probado en el teléfono desde aquí; al añadir el widget, el lanzador de cada fabricante decide si muestra la configuración dentro de su propia tarea.
+
+Por qué: Configurar el widget y abrir la app mostraban dos actividades distintas con el mismo contenido.
+
+## 2026.12.27
 Compila para Android 16, actualiza betas desde la app y unifica la configuración
 
 Qué: La app compila y apunta a Android 16 (`compileSdk 36` y `targetSdk 36`), con Android Gradle Plugin 8.11.1 y Gradle 8.13 en GitHub Actions. El actualizador distingue canales: la app estable sigue buscando solo versiones estables; si tienes una beta instalada (por ejemplo `v1.0.24-beta`), "Buscar actualizaciones" también ve las betas nuevas y las ofrece para descargar e instalar, y una estable del mismo número se considera más nueva que su beta. La pantalla de configurar el widget (número de medidor, diseño 2×2 y botón "Guardar widget") ahora vive dentro de la pantalla principal como una tarjeta que aparece al añadir el widget o al tocarlo sin configurar; se eliminó la segunda actividad. Al pulsar "Editar" en un widget activo se abre un cuadro para escribir el número de medidor y elegir el diseño. Límite: no probado en el teléfono desde aquí; la subida a Android 16 depende de que GitHub Actions compile con el SDK 36.
