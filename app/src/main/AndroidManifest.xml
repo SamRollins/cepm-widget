@@ -20,16 +20,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".WidgetConfigActivity"
-            android:exported="true"
-            android:label="@string/config_title"
-            android:theme="@android:style/Theme.Material.NoActionBar">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
         <provider
             android:name=".ApkFileProvider"
             android:authorities="com.cepm.balance.fileprovider"

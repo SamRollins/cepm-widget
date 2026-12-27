@@ -14,6 +14,13 @@ Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los b
 Un commit puede agrupar varios cambios; el título y los bloques los resumen todos.
 
 ## 2026.12.27
+Compila para Android 16, actualiza betas desde la app y unifica la configuración
+
+Qué: La app compila y apunta a Android 16 (`compileSdk 36` y `targetSdk 36`), con Android Gradle Plugin 8.11.1 y Gradle 8.13 en GitHub Actions. El actualizador distingue canales: la app estable sigue buscando solo versiones estables; si tienes una beta instalada (por ejemplo `v1.0.24-beta`), "Buscar actualizaciones" también ve las betas nuevas y las ofrece para descargar e instalar, y una estable del mismo número se considera más nueva que su beta. La pantalla de configurar el widget (número de medidor, diseño 2×2 y botón "Guardar widget") ahora vive dentro de la pantalla principal como una tarjeta que aparece al añadir el widget o al tocarlo sin configurar; se eliminó la segunda actividad. Al pulsar "Editar" en un widget activo se abre un cuadro para escribir el número de medidor y elegir el diseño. Límite: no probado en el teléfono desde aquí; la subida a Android 16 depende de que GitHub Actions compile con el SDK 36.
+
+Por qué: Android 16 ya no deja dibujar detrás de las barras del sistema y conviene apuntar a esa versión; quien prueba betas tenía que descargar cada APK a mano; y configurar el widget obligaba a saltar entre dos pantallas.
+
+## 2026.12.27
 Evita que el badge de versión se superponga a la barra de estado
 
 Qué: La app suma los márgenes de la barra de estado, de la barra de navegación y del recorte de pantalla a la vista raíz de la pantalla principal y de la de configurar el widget. El texto "CEPM · Balance", el badge de versión y el botón "Añadir widget" quedan debajo de las barras del sistema. Límite: no probado en el teléfono desde aquí; el margen depende de la altura real de la barra de cada equipo.
