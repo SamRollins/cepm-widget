@@ -14,6 +14,13 @@ Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los b
 Un solo tema por commit.
 
 ## 2026.12.27
+Muestra el changelog en la página de la release
+
+Qué: GitHub Actions copia la última entrada de este archivo a las notas de cada release, con la fecha, el título y los bloques Qué y Por qué. Así ves qué cambió en cada versión desde el mismo lugar donde descargas el APK. Límite: si no encuentra una entrada, usa el texto anterior "Build automático del commit".
+
+Por qué: La página de la release solo decía "Build automático del commit" y el changelog solo se veía dentro del repositorio. Ahora sabes qué trae cada versión antes de instalarla.
+
+## 2026.12.27
 Actualiza la app sin borrar tu widget con una firma fija
 
 Qué: Todos los APK que publica GitHub Actions salen firmados con la misma clave, guardada en los secretos del repo (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`). Android acepta la nueva versión encima de la instalada, tanto desde el botón "Descargar e instalar" de la app como desde el APK descargado. Límite: la primera vez hay que desinstalar la app vieja (se firmó con otra clave) y volver a añadir el widget y tu medidor.

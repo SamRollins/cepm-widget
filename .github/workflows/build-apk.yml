@@ -48,6 +48,23 @@ jobs:
           VERSION="1.0.${{ github.run_number }}"
           cp app/build/outputs/apk/debug/app-debug.apk "cepm-balance-widget-v${VERSION}.apk"
 
+      - name: Prepare release notes
+        run: |
+          python3 - <<'PY'
+          import re
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(r"^## (.+?)\n(.+?)\n\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+          if m:
+              date = m.group(1).strip()
+              title = m.group(2).strip()
+              body = m.group(3).strip()
+              notes = "### " + date + "\n\n**" + title + "**\n\n" + body + "\n"
+          else:
+              notes = "Build automático del commit `${{ github.sha }}`.\n"
+          open("release_body.md", "w", encoding="utf-8").write(notes)
+          PY
+          cat release_body.md
+
       - uses: actions/upload-artifact@v4
         with:
           name: cepm-balance-widget-v1.0.${{ github.run_number }}
@@ -58,6 +75,6 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: "v1.0.${{ github.run_number }}"
-          body: "Build automático del commit `${{ github.sha }}`."
+          body_path: release_body.md
           files: cepm-balance-widget-v1.0.${{ github.run_number }}.apk
           make_latest: "true"
