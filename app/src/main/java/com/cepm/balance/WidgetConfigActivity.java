@@ -31,6 +31,7 @@ public class WidgetConfigActivity extends Activity {
         }
 
         setContentView(R.layout.activity_widget_config);
+        SystemBarInsets.apply(findViewById(R.id.root_scroll));
 
         EditText etMeter = findViewById(R.id.et_meter);
         RadioButton rbBar = findViewById(R.id.rb_style_bar);
