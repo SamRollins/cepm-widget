@@ -12,6 +12,7 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -34,6 +35,7 @@ public class MainActivity extends Activity {
     private TextView tvUpdateProgress;
     private Button btnUpdateAction;
     private Button btnCheckUpdates;
+    private CheckBox cbIncludeBeta;
 
     private LinearLayout llConfigCard;
     private EditText etConfigMeter;
@@ -67,6 +69,9 @@ public class MainActivity extends Activity {
         tvUpdateProgress = findViewById(R.id.tv_update_progress);
         btnUpdateAction = findViewById(R.id.btn_update_action);
         btnCheckUpdates = findViewById(R.id.btn_check_updates);
+        cbIncludeBeta = findViewById(R.id.cb_include_beta);
+        cbIncludeBeta.setButtonTintList(ColorStateList.valueOf(getColor(R.color.cepm_sun_yellow)));
+        cbIncludeBeta.setChecked(WidgetPrefs.isIncludeBeta(this));
 
         llConfigCard = findViewById(R.id.ll_config_card);
         etConfigMeter = findViewById(R.id.et_meter);
@@ -88,6 +93,10 @@ public class MainActivity extends Activity {
         btnRefreshAll.setOnClickListener(v -> refreshAllWidgets());
         btnAddWidget.setOnClickListener(v -> requestAddWidget());
         btnSaveConfig.setOnClickListener(v -> saveConfiguredWidget());
+        cbIncludeBeta.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            WidgetPrefs.setIncludeBeta(this, isChecked);
+            if (!isBusy) checkForUpdates();
+        });
 
         setupConfigureMode(getIntent());
         checkForUpdates();
@@ -319,7 +328,7 @@ public class MainActivity extends Activity {
         pbUpdateProgress.setVisibility(View.GONE);
         tvUpdateProgress.setVisibility(View.GONE);
 
-        AppUpdater.checkForUpdate(this, new AppUpdater.CheckCallback() {
+        AppUpdater.checkForUpdate(this, cbIncludeBeta.isChecked(), new AppUpdater.CheckCallback() {
             @Override
             public void onResult(AppUpdater.ReleaseInfo release, boolean updateAvailable) {
                 isBusy = false;
