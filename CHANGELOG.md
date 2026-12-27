@@ -17,6 +17,32 @@ Motivo: <por qué se hizo>
 Prueba: <cómo comprobarlo>
 ```
 
+## 2026-12-27 - Firma fija para las actualizaciones
+
+### Cambios
+
+- `.github/workflows/build-apk.yml`: nuevo paso que decodifica el keystore
+  desde el secreto `KEYSTORE_BASE64` a `$RUNNER_TEMP/cepm-release.p12`. El paso
+  de compilación recibe `CEPM_KEYSTORE_FILE`, `CEPM_KEYSTORE_PASSWORD`,
+  `CEPM_KEY_ALIAS` y `CEPM_KEY_PASSWORD` desde los secretos del repo.
+- `app/build.gradle.kts`: si el keystore existe, el APK debug se firma con la
+  configuración `fixed`. Si no existe, sigue con la firma debug normal.
+- Secretos nuevos del repo: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+  `KEY_ALIAS`, `KEY_PASSWORD`.
+
+### Motivo
+
+- Cada ejecución de Actions creaba una firma debug distinta. Android
+  rechazaba la actualización con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, y el
+  botón "Descargar e instalar" de la app no podía funcionar.
+
+### Prueba
+
+- Tras este commit, Actions publica una versión firmada con la clave fija.
+  Hay que desinstalar una vez la app vieja (tiene otra firma) e instalar la
+  nueva. Las actualizaciones siguientes ya se instalan encima, desde la app o
+  desde el APK.
+
 ## 2026-12-27 - Cabecera, buscar actualizaciones y añadir widget
 
 ### Cambios
