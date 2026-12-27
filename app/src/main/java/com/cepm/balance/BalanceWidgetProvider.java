@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -18,7 +19,7 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
 
     private enum Variant {
         MINI,       // 1x1
-        HORIZONTAL, // 2x1
+        HORIZONTAL, // 2x1 o 2 filas en horizontal (ancho y bajo)
         STANDARD,   // 2x2 Barra
         RADIAL,     // 2x2 Anillo
         EXPANDED    // 4x2 Dashboard
@@ -110,7 +111,8 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
 
     static void renderWidget(Context context, AppWidgetManager manager, int widgetId) {
         WidgetState state = WidgetPrefs.load(context, widgetId);
-        Variant variant = pickVariant(manager.getAppWidgetOptions(widgetId), state.style2x2);
+        Variant variant = pickVariant(
+                context, manager.getAppWidgetOptions(widgetId), state.style2x2);
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutFor(variant));
 
         boolean alert = state.hasAlert();
@@ -229,20 +231,37 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
         manager.updateAppWidget(widgetId, views);
     }
 
-    private static Variant pickVariant(Bundle options, String style2x2) {
+    private static Variant pickVariant(Context context, Bundle options, String style2x2) {
         if (options == null) {
             return Variant.EXPANDED;
         }
-        int minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        int minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120);
+        // El lanzador informa el tamaño de retrato en MIN y el de horizontal en MAX.
+        boolean landscape = context.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        int width = options.getInt(landscape
+                ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+                : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+        int height = options.getInt(landscape
+                ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+                : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120);
+        if (width <= 0) {
+            width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+        }
+        if (height <= 0) {
+            height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120);
+        }
+        return pickVariantForSize(width, height, style2x2);
+    }
 
-        if (minWidth < 130 && minHeight < 130) {
+    private static Variant pickVariantForSize(int width, int height, String style2x2) {
+        if (width < 110) {
             return Variant.MINI;
         }
-        if (minHeight < 110) {
+        if (height < 130) {
+            // 1 fila, o 2 filas en horizontal (por ejemplo 4x2 = 554x117 dp).
             return Variant.HORIZONTAL;
         }
-        if (minWidth >= 250) {
+        if (width >= 250 && height >= 175) {
             return Variant.EXPANDED;
         }
         return WidgetState.STYLE_RADIAL.equals(style2x2)
