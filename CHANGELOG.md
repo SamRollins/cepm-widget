@@ -13,6 +13,13 @@ Por qué: <Problema que resuelve y beneficio para ti.>
 Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los bloques.
 Un commit puede agrupar varios cambios; el título y los bloques los resumen todos.
 
+## 2026.12.28
+Pasa la app a Kotlin sin cambiar cómo funciona
+
+Qué: Las nueve piezas de la app (pantalla principal, configuración del widget, el widget, la descarga del saldo, preferencias, colores, actualizador y proveedor de archivos) están escritas en Kotlin en vez de Java. El saldo, el corte, los colores, las variantes del widget, las notificaciones y las actualizaciones funcionan igual que antes. Límite: el cambio no se probó en un teléfono real desde aquí; el APK de esta versión sale del workflow al subir el cambio.
+
+Por qué: El código en Kotlin es más corto y claro que el de Java, así que es más fácil añadir funciones y corregir errores sin romper el widget. Tú no tienes que hacer nada: la app se ve y se usa igual.
+
 ## 2026.12.27
 Prueba cambios en beta antes de publicarlos para todos
 
