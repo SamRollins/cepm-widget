@@ -18,11 +18,12 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
     private static final String EXTRA_WIDGET_ID = "com.cepm.balance.EXTRA_WIDGET_ID";
 
     private enum Variant {
-        MINI,       // 1x1
-        HORIZONTAL, // 2x1 o 2 filas en horizontal (ancho y bajo)
-        STANDARD,   // 2x2 Barra
-        RADIAL,     // 2x2 Anillo
-        EXPANDED    // 4x2 Dashboard
+        MINI,               // 1x1
+        HORIZONTAL_COMPACT, // 1x2
+        HORIZONTAL,         // 1x3+ (o 2 filas en horizontal)
+        STANDARD,           // 2x2 Barra
+        RADIAL,             // 2x2 Anillo
+        EXPANDED            // 4x2+ Dashboard
     }
 
     @Override
@@ -111,9 +112,13 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
 
     static void renderWidget(Context context, AppWidgetManager manager, int widgetId) {
         WidgetState state = WidgetPrefs.load(context, widgetId);
-        Variant variant = pickVariant(
-                context, manager.getAppWidgetOptions(widgetId), state.style2x2);
+        Bundle options = manager.getAppWidgetOptions(widgetId);
+        int widthDp = resolveWidthDp(context, options);
+        int heightDp = resolveHeightDp(context, options);
+        Variant variant = pickVariantForSize(widthDp, heightDp, state.style2x2);
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutFor(variant));
+
+        float density = Math.max(2f, context.getResources().getDisplayMetrics().density);
 
         boolean alert = state.hasAlert();
         views.setInt(R.id.root, "setBackgroundResource",
@@ -141,35 +146,48 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
         // Badge kWh y datos secundarios
         switch (variant) {
             case MINI:
-                views.setTextViewText(R.id.tv_kwh_badge, state.kwhBadgeLabel());
-                String miniCorte = state.corteShort.isEmpty()
-                        ? (state.meterId.isEmpty() ? "Sin medidor" : "Corte: --")
-                        : "Corte: " + state.corteShort;
-                views.setTextViewText(R.id.tv_corte, miniCorte);
+                // 1x1: solo días promedio y botón de actualizar.
                 break;
 
-            case HORIZONTAL:
+            case HORIZONTAL_COMPACT:
+                // 1x2: CEPM · Balance, medidor, recargar, días aproximados y badge kWh.
                 views.setTextViewText(R.id.tv_kwh_badge, state.kwhBadgeLabel());
                 views.setInt(R.id.badge_container, "setBackgroundResource",
                         alert ? R.drawable.badge_warn_bg : R.drawable.badge_ok_bg);
                 views.setTextColor(R.id.tv_kwh_badge, context.getColor(
                         alert ? R.color.widget_badge_warn_text : R.color.widget_badge_ok_text));
-                views.setTextViewText(R.id.tv_corte, formatCorteFull(state));
+                views.setViewVisibility(R.id.ll_corte_row, View.GONE);
+                views.setViewVisibility(R.id.tv_status, View.GONE);
+                break;
+
+            case HORIZONTAL:
+                // 1x3+: incluye fecha de corte en formato corto (ej. 5/01/27).
+                views.setTextViewText(R.id.tv_kwh_badge, state.kwhBadgeLabel());
+                views.setInt(R.id.badge_container, "setBackgroundResource",
+                        alert ? R.drawable.badge_warn_bg : R.drawable.badge_ok_bg);
+                views.setTextColor(R.id.tv_kwh_badge, context.getColor(
+                        alert ? R.color.widget_badge_warn_text : R.color.widget_badge_ok_text));
+                views.setViewVisibility(R.id.ll_corte_row, View.VISIBLE);
+                views.setTextViewText(R.id.tv_corte, formatCorteNumeric(state));
+                views.setViewVisibility(R.id.tv_status, View.VISIBLE);
                 views.setTextViewText(R.id.tv_status, formatStatus(state, false));
                 views.setTextColor(R.id.tv_status, context.getColor(
                         alert ? R.color.cepm_amber_glow : R.color.widget_muted));
                 break;
 
-            case STANDARD:
+            case STANDARD: {
+                int barTargetW = Math.round((widthDp - 28f) * density);
                 views.setTextViewText(R.id.tv_kwh_badge, state.kwhBadgeLabel());
                 views.setImageViewBitmap(R.id.iv_bar,
-                        WidgetDrawables.renderSegmentedBar(state.progress(), surplus, alert));
+                        WidgetDrawables.renderSegmentedBar(
+                                state.progress(), surplus, alert, barTargetW));
                 views.setTextViewText(R.id.tv_corte, formatCorteFull(state));
                 views.setTextViewText(R.id.tv_lectura, formatLectura(state));
                 views.setTextViewText(R.id.tv_status, formatStatus(state, true));
                 views.setTextColor(R.id.tv_status, context.getColor(
                         alert ? R.color.cepm_amber_glow : R.color.widget_muted));
                 break;
+            }
 
             case RADIAL:
                 views.setImageViewBitmap(R.id.iv_ring,
@@ -181,10 +199,19 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
                         alert ? R.color.cepm_amber_glow : R.color.widget_muted));
                 break;
 
-            case EXPANDED:
+            case EXPANDED: {
+                float usableW = Math.max(180f, widthDp - 44f);
+                int barTargetW = Math.round(usableW * (1.05f / 2.05f) * density);
+                float chartAreaW = usableW * (1f / 2.05f);
+                float chartAreaH = Math.max(84f, heightDp - 102f);
+                float chartAspect = chartAreaH / chartAreaW;
+                int chartTargetW = Math.max(560, Math.min(1080, Math.round(chartAreaW * density)));
+                int chartTargetH = Math.max(240, Math.min(680, Math.round(chartTargetW * chartAspect)));
+
                 views.setTextViewText(R.id.tv_kwh_badge, state.kwhBadgeLabel());
                 views.setImageViewBitmap(R.id.iv_bar,
-                        WidgetDrawables.renderSegmentedBar(state.progress(), surplus, alert));
+                        WidgetDrawables.renderSegmentedBar(
+                                state.progress(), surplus, alert, barTargetW));
                 views.setTextViewText(R.id.tv_corte, formatCorteFull(state));
                 views.setTextViewText(R.id.tv_status, formatStatus(state, false));
                 views.setTextColor(R.id.tv_status, context.getColor(
@@ -194,12 +221,15 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
                                 state.parseBalanceValue(),
                                 CepmFetcher.formatTodayShortEs(),
                                 state.corteShort,
-                                state.daysRemaining()));
+                                state.daysRemaining(),
+                                chartTargetW,
+                                chartTargetH));
                 views.setTextViewText(R.id.tv_lectura, formatLectura(state));
                 views.setTextViewText(R.id.tv_dato, formatDato(state));
                 views.setTextColor(R.id.tv_dato, context.getColor(
                         state.stale ? R.color.cepm_amber_glow : R.color.widget_muted));
                 break;
+            }
         }
 
         // Botón refresh ↻
@@ -234,34 +264,45 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
         manager.updateAppWidget(widgetId, views);
     }
 
-    private static Variant pickVariant(Context context, Bundle options, String style2x2) {
+    private static int resolveWidthDp(Context context, Bundle options) {
         if (options == null) {
-            return Variant.EXPANDED;
+            return 250;
         }
-        // El lanzador informa el tamaño de retrato en MIN y el de horizontal en MAX.
         boolean landscape = context.getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
         int width = options.getInt(landscape
                 ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
                 : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        int height = options.getInt(landscape
-                ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
-                : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120);
         if (width <= 0) {
             width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
         }
+        return width;
+    }
+
+    private static int resolveHeightDp(Context context, Bundle options) {
+        if (options == null) {
+            return 180;
+        }
+        boolean landscape = context.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        int height = options.getInt(landscape
+                ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+                : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120);
         if (height <= 0) {
             height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120);
         }
-        return pickVariantForSize(width, height, style2x2);
+        return height;
     }
 
     private static Variant pickVariantForSize(int width, int height, String style2x2) {
-        if (width < 110) {
+        if (width < 120) {
             return Variant.MINI;
         }
         if (height < 130) {
-            // 1 fila, o 2 filas en horizontal (por ejemplo 4x2 = 554x117 dp).
+            // 1 fila (o 2 filas en horizontal).
+            if (width < 220) {
+                return Variant.HORIZONTAL_COMPACT;
+            }
             return Variant.HORIZONTAL;
         }
         if (width >= 250 && height >= 175) {
@@ -276,6 +317,7 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
         switch (variant) {
             case MINI:
                 return R.layout.widget_mini;
+            case HORIZONTAL_COMPACT:
             case HORIZONTAL:
                 return R.layout.widget_horizontal;
             case STANDARD:
@@ -286,6 +328,14 @@ public class BalanceWidgetProvider extends AppWidgetProvider {
             default:
                 return R.layout.widget_expanded;
         }
+    }
+
+    private static String formatCorteNumeric(WidgetState state) {
+        if (state.meterId.isEmpty()) {
+            return "Sin configurar";
+        }
+        String numeric = state.corteShortNumeric();
+        return numeric.isEmpty() ? "--" : numeric;
     }
 
     private static String formatCorteFull(WidgetState state) {

@@ -1,8 +1,10 @@
 package com.cepm.balance;
 
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 final class WidgetState {
     static final String STYLE_BAR = "bar";
@@ -121,6 +123,18 @@ final class WidgetState {
 
     String kwhBadgeLabel() {
         return hasBalance() ? balance + " kWh" : (meterId.isEmpty() ? "Configurar" : "-- kWh");
+    }
+
+    String corteShortNumeric() {
+        if (corteEpochMs <= 0L) {
+            return "";
+        }
+        Calendar cal = Calendar.getInstance(TimeZone.getDefault());
+        cal.setTimeInMillis(corteEpochMs);
+        int day = cal.get(Calendar.DAY_OF_MONTH);
+        int month = cal.get(Calendar.MONTH) + 1;
+        int year = cal.get(Calendar.YEAR) % 100;
+        return String.format(Locale.ROOT, "%d/%02d/%02d", day, month, year);
     }
 
     String daysLabelLong() {

@@ -27,21 +27,26 @@ final class WidgetDrawables {
     private WidgetDrawables() {}
 
     static Bitmap renderSegmentedBar(float progress, boolean surplus, boolean alert) {
-        int width = 560;
-        int height = 64;
+        return renderSegmentedBar(progress, surplus, alert, 840);
+    }
+
+    static Bitmap renderSegmentedBar(float progress, boolean surplus, boolean alert, int targetWidth) {
+        int width = Math.max(560, Math.min(1120, targetWidth));
+        float s = width / 560f;
+        int height = Math.round(64f * s);
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
 
-        float padX = 10f;
-        float padY = 12f;
+        float padX = 10f * s;
+        float padY = 12f * s;
         float innerW = width - padX * 2f;
-        float radius = 14f;
+        float radius = 14f * s;
 
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         if (surplus || alert) {
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(8f);
+            paint.setStrokeWidth(8f * s);
             paint.setColor(alert ? Color.argb(65, 245, 162, 1) : Color.argb(55, 255, 211, 91));
             canvas.drawRoundRect(new RectF(padX, padY, width - padX, height - padY),
                     radius, radius, paint);
@@ -53,13 +58,13 @@ final class WidgetDrawables {
                 radius, radius, paint);
 
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(2f);
+        paint.setStrokeWidth(2f * s);
         paint.setColor(alert ? ENERGY_ORANGE : Color.argb(140, 168, 232, 249));
         canvas.drawRoundRect(new RectF(padX, padY, width - padX, height - padY),
                 radius, radius, paint);
 
-        float gap = 5f;
-        float innerPad = 6f;
+        float gap = 5f * s;
+        float innerPad = 6f * s;
         float usableW = innerW - innerPad * 2f - gap * (SEGMENTS - 1);
         float segW = usableW / SEGMENTS;
         float segTop = padY + innerPad;
@@ -83,19 +88,20 @@ final class WidgetDrawables {
             } else {
                 paint.setColor(Color.argb(65, 168, 232, 249));
             }
-            canvas.drawRoundRect(rect, 5f, 5f, paint);
+            canvas.drawRoundRect(rect, 5f * s, 5f * s, paint);
         }
 
         return bitmap;
     }
 
     static Bitmap renderRadialRing(float progress, boolean surplus, boolean alert) {
-        int size = 320;
+        int size = 440;
+        float s = size / 320f;
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
 
-        float stroke = 28f;
-        float pad = 28f;
+        float stroke = 28f * s;
+        float pad = 28f * s;
         RectF oval = new RectF(pad, pad, size - pad, size - pad);
 
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -103,7 +109,7 @@ final class WidgetDrawables {
         paint.setStrokeCap(Paint.Cap.BUTT);
 
         if (surplus || alert) {
-            paint.setStrokeWidth(stroke + 14f);
+            paint.setStrokeWidth(stroke + 14f * s);
             paint.setColor(alert ? Color.argb(55, 245, 162, 1) : Color.argb(45, 255, 211, 91));
             canvas.drawArc(oval, 0f, 360f, false, paint);
         }
@@ -139,22 +145,28 @@ final class WidgetDrawables {
             double balanceKwh,
             String todayLabel,
             String corteShort,
-            double daysRemaining) {
-        int width = 560;
-        int height = 216;
+            double daysRemaining,
+            int targetWidth,
+            int targetHeight) {
+        int width = Math.max(560, Math.min(1080, targetWidth));
+        int height = Math.max(240, Math.min(680, targetHeight));
+        float sx = width / 560f;
+        float sy = height / 216f;
+        float s = Math.min(sx, sy);
+
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
 
-        float left = 14f;
-        float right = width - 14f;
-        float top = 40f;
-        float bottom = height - 34f;
+        float left = 14f * s;
+        float right = width - 14f * s;
+        float top = 40f * s;
+        float bottom = height - 34f * s;
         float chartW = right - left;
         float chartH = bottom - top;
 
         Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         gridPaint.setColor(Color.argb(44, 168, 232, 249));
-        gridPaint.setStrokeWidth(1.5f);
+        gridPaint.setStrokeWidth(Math.max(1.5f, 1.5f * s));
         for (int i = 0; i <= 3; i++) {
             float y = top + (chartH * i / 3f);
             canvas.drawLine(left, y, right, y, gridPaint);
@@ -165,8 +177,8 @@ final class WidgetDrawables {
         canvas.drawLine(left, bottom, right, bottom, gridPaint);
 
         // Geometría: 10 barras descendentes + separador vertical + barra amarilla final (corte).
-        float gap = 10f;
-        float sepGap = 22f;
+        float gap = 10f * s;
+        float sepGap = 22f * s;
         int totalCols = SEGMENTS + 1;
         float colW = (chartW - gap * (SEGMENTS - 1) - sepGap) / totalCols;
 
@@ -176,8 +188,8 @@ final class WidgetDrawables {
         double dailyRate = effectiveBalance / effectiveDays;
 
         Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        labelPaint.setTextSize(14f);
+        Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+        labelPaint.setTextSize(14f * s);
         labelPaint.setTextAlign(Paint.Align.CENTER);
 
         Calendar cal = Calendar.getInstance(TimeZone.getDefault());
@@ -201,13 +213,13 @@ final class WidgetDrawables {
             // Gradiente: comienza en amarillo/ámbar (izquierda, Hoy) y termina en azul (derecha).
             float t = i / (float) (SEGMENTS - 1);
             barPaint.setColor(chartDescendingColor(t));
-            canvas.drawRoundRect(rect, 5f, 5f, barPaint);
+            canvas.drawRoundRect(rect, 5f * s, 5f * s, barPaint);
 
             String dayLabel = (i == 0)
                     ? "Hoy"
                     : DAY_INITIALS[cal.get(Calendar.DAY_OF_WEEK)] + cal.get(Calendar.DAY_OF_MONTH);
             labelPaint.setColor(i == 0 ? Color.parseColor("#FFFFFF") : Color.parseColor("#93C2D6"));
-            canvas.drawText(dayLabel, barLeft + colW / 2f, height - 10f, labelPaint);
+            canvas.drawText(dayLabel, barLeft + colW / 2f, height - 10f * s, labelPaint);
 
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
@@ -216,9 +228,9 @@ final class WidgetDrawables {
         float sepX = left + SEGMENTS * colW + (SEGMENTS - 1) * gap + (sepGap / 2f);
         Paint sepPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         sepPaint.setColor(Color.argb(145, 255, 186, 66));
-        sepPaint.setStrokeWidth(2f);
-        sepPaint.setPathEffect(new DashPathEffect(new float[]{5f, 4f}, 0f));
-        canvas.drawLine(sepX, top + 2f, sepX, bottom, sepPaint);
+        sepPaint.setStrokeWidth(Math.max(2f, 2f * s));
+        sepPaint.setPathEffect(new DashPathEffect(new float[]{5f * s, 4f * s}, 0f));
+        canvas.drawLine(sepX, top + 2f * s, sepX, bottom, sepPaint);
 
         // Barra amarilla final: representa cuándo se termina (lo más bajo posible).
         float estLeft = sepX + (sepGap / 2f);
@@ -228,40 +240,40 @@ final class WidgetDrawables {
         RectF estRect = new RectF(estLeft, estTop, estLeft + colW, bottom);
 
         barPaint.setColor(SUN_YELLOW);
-        canvas.drawRoundRect(estRect, 4f, 4f, barPaint);
+        canvas.drawRoundRect(estRect, 4f * s, 4f * s, barPaint);
         Paint estBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
         estBorder.setStyle(Paint.Style.STROKE);
-        estBorder.setStrokeWidth(2f);
+        estBorder.setStrokeWidth(Math.max(2f, 2f * s));
         estBorder.setColor(ENERGY_ORANGE);
-        canvas.drawRoundRect(estRect, 4f, 4f, estBorder);
+        canvas.drawRoundRect(estRect, 4f * s, 4f * s, estBorder);
 
         labelPaint.setColor(SUN_YELLOW);
-        labelPaint.setTextSize(13f);
-        canvas.drawText("Fin", estCenterX, height - 10f, labelPaint);
+        labelPaint.setTextSize(13f * s);
+        canvas.drawText("Fin", estCenterX, height - 10f * s, labelPaint);
 
         // Línea vertical directa desde la barra "Hoy" hacia la etiqueta de fecha arriba.
         Paint stemPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         stemPaint.setColor(Color.argb(210, 208, 238, 247));
-        stemPaint.setStrokeWidth(2f);
-        canvas.drawLine(firstCenterX, 27f, firstCenterX, firstBarTop, stemPaint);
+        stemPaint.setStrokeWidth(Math.max(2f, 2f * s));
+        canvas.drawLine(firstCenterX, 27f * s, firstCenterX, firstBarTop, stemPaint);
 
-        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
         textPaint.setColor(Color.parseColor("#FFFFFF"));
-        textPaint.setTextSize(18f);
+        textPaint.setTextSize(18f * s);
         textPaint.setFakeBoldText(true);
         textPaint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText("Hoy (" + todayLabel + ")", left, 20f, textPaint);
+        canvas.drawText("Hoy (" + todayLabel + ")", left, 20f * s, textPaint);
 
         // Línea vertical directa desde la barra amarilla final hacia la fecha estimada arriba.
         stemPaint.setColor(SUN_YELLOW);
-        canvas.drawLine(estCenterX, 27f, estCenterX, estTop, stemPaint);
+        canvas.drawLine(estCenterX, 27f * s, estCenterX, estTop, stemPaint);
 
         String estLabel = (corteShort == null || corteShort.isEmpty())
                 ? "Est. --"
                 : "Est. " + corteShort;
         textPaint.setColor(SUN_YELLOW);
         textPaint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText(estLabel, right, 20f, textPaint);
+        canvas.drawText(estLabel, right, 20f * s, textPaint);
 
         return bitmap;
     }

@@ -14,6 +14,13 @@ Sin prefijos de tipo (`feat:`, `fix:`), sin emojis, sin viñetas dentro de los b
 Un commit puede agrupar varios cambios; el título y los bloques los resumen todos.
 
 ## 2026.12.27
+Ajusta los tamaños responsivos y la nitidez de los gráficos del widget
+
+Qué: El widget permite reducirse hasta 1×1 (`minResizeWidth` y `minResizeHeight` de `40dp`) y adapta lo que muestra según su tamaño. En 1×1 muestra solamente los días promedio y el botón de actualizar. En 1×2 muestra `CEPM · Balance`, el número de medidor, el botón de recargar, los días aproximados y el badge de kWh. En 1×3 o más ancho de una fila añade la fecha de corte en formato corto numérico sin el texto previo (por ejemplo `5/01/27`) y el estado. En el formato grande, la barra segmentada, el anillo radial y el gráfico de 10 días se dibujan con mayor resolución y proporción real usando `fitCenter` para evitar deformación y borrosidad en barras y leyendas. Límite: no probado en el teléfono desde aquí; los cortes de tamaño pueden variar según la cuadrícula de cada lanzador.
+
+Por qué: En tamaños pequeños se recortaban o sobraban datos y al agrandar el widget el gráfico de barra y las leyendas se veían borrosos; así puedes ver correctamente el widget en cualquier tamaño sin perder la información que necesitas.
+
+## 2026.12.27
 Permite elegir si Actualizaciones incluye versiones beta
 
 Qué: La tarjeta Actualizaciones tiene una casilla "Beta" a la derecha del título. Empieza desmarcada: con la casilla vacía, "Buscar actualizaciones" solo ofrece versiones estables, aunque tengas una beta instalada. Si la marcas, la búsqueda incluye las versiones beta publicadas y ofrece la más nueva; la elección se guarda y se aplica en la siguiente búsqueda. El aviso de las releases beta ahora dice que la app la ofrece solo al marcar la casilla Beta y que la app estable no la recibe. Límite: no probado en el teléfono desde aquí; las notas de las betas ya publicadas no cambian.

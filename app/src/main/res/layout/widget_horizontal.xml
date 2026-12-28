@@ -162,6 +162,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/ll_corte_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
@@ -181,7 +182,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Corte aprox. --"
+                    android:text="--"
                     android:textColor="@color/widget_sub"
                     android:textSize="11sp" />
             </LinearLayout>
