@@ -26,15 +26,18 @@ El widget cambia de diseño automáticamente según su tamaño en la pantalla de
 
 ## Ramas y releases
 
-- `main`: versiones estables (`v1.0.N`). GitHub las marca como último lanzamiento y la app las busca para actualizarse.
-- `beta`: versiones de prueba (`v1.0.N-beta`), marcadas como pre-release. La app no las ofrece; se instalan a mano desde la página de la release.
+- `main`: versiones estables (`v1.0.N`). GitHub las marca como último lanzamiento. Una app estable solo recibe actualizaciones estables.
+- `beta`: versiones de prueba (`v1.0.N-beta`), marcadas como pre-release. La casilla **Beta** de la tarjeta Actualizaciones decide si "Buscar actualizaciones" incluye las betas: empieza desmarcada y solo ofrece estables; si la marcas, ofrece la beta más nueva y también las estables más recientes. También se pueden instalar a mano desde la página de la release.
 - Las dos ramas usan la misma firma: puedes pasar de una beta a una estable (o al revés) sin desinstalar.
+- La app compila con `compileSdk 36` y `targetSdk 36` (Android 16), con Android Gradle Plugin 8.11.1 y Gradle 8.13.
 
 ## Configuración dinámica
 
-Al agregar o reconfigurar el widget (mantener presionado → editar/configurar) solicita:
+Al agregar el widget (desde la app con **Añadir widget** o desde la pantalla de inicio) se abre la tarjeta de configuración dentro de la pantalla principal:
 - **Número de medidor** (no está hardcodeado en el código).
 - **Estilo para tamaño 2×2:** Estándar (Barra) o Radial (Anillo).
+
+En la lista **Widgets activos**, el botón **Editar** abre un cuadro para cambiar el número de medidor y el diseño sin salir de la pantalla. Tocar el widget sin configurar en la pantalla de inicio también abre la tarjeta de configuración.
 
 ## Actualización y frescura
 

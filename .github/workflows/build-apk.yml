@@ -42,7 +42,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.13"
 
       - name: Decode signing keystore
         env:
@@ -82,7 +82,7 @@ jobs:
           else:
               notes = "Build automático del commit `" + sha + "`.\n"
           if channel == "beta":
-              notes = "> Versión beta de prueba. No se ofrece en el actualizador de la app.\n\n" + notes
+              notes = "> Versión beta de prueba. La app la ofrece solo si marcas la casilla Beta en Actualizaciones; la app estable no la recibe.\n\n" + notes
           open("release_body.md", "w", encoding="utf-8").write(notes)
           PY
           cat release_body.md

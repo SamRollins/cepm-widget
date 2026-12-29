@@ -39,14 +39,12 @@ class ApkFileProvider : ContentProvider() {
 
     @Throws(FileNotFoundException::class)
     private fun resolveSafeFile(uri: Uri?): File {
-        val ctx = context ?: throw FileNotFoundException("Context unavailable")
-        if (uri == null || uri.pathSegments.size != 2 ||
-            UPDATES_DIR != uri.pathSegments[0]
-        ) {
+        val context = context ?: throw FileNotFoundException("Context unavailable")
+        if (uri == null || uri.pathSegments.size != 2 || UPDATES_DIR != uri.pathSegments[0]) {
             throw FileNotFoundException("Invalid URI: $uri")
         }
         val name = uri.pathSegments[1]
-        val baseDir = getUpdatesDir(ctx)
+        val baseDir = getUpdatesDir(context)
         val target = File(baseDir, name)
         try {
             val baseCanonical = baseDir.canonicalPath + File.separator
@@ -63,16 +61,18 @@ class ApkFileProvider : ContentProvider() {
         return target
     }
 
-    override fun onCreate(): Boolean = true
+    override fun onCreate(): Boolean {
+        return true
+    }
 
     override fun query(
         uri: Uri,
-        projection: Array<String>?,
+        projection: Array<out String>?,
         selection: String?,
-        selectionArgs: Array<String>?,
+        selectionArgs: Array<out String>?,
         sortOrder: String?
     ): Cursor? {
-        val file: File = try {
+        val file = try {
             resolveSafeFile(uri)
         } catch (e: FileNotFoundException) {
             return null
@@ -92,10 +92,12 @@ class ApkFileProvider : ContentProvider() {
         return cursor
     }
 
-    override fun getType(uri: Uri): String = APK_MIME
+    override fun getType(uri: Uri): String {
+        return APK_MIME
+    }
 
     @Throws(FileNotFoundException::class)
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if ("r" != mode) {
             throw SecurityException("Read-only provider")
         }
@@ -107,7 +109,7 @@ class ApkFileProvider : ContentProvider() {
         throw UnsupportedOperationException("Read-only provider")
     }
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int {
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
         throw UnsupportedOperationException("Read-only provider")
     }
 
@@ -115,7 +117,7 @@ class ApkFileProvider : ContentProvider() {
         uri: Uri,
         values: ContentValues?,
         selection: String?,
-        selectionArgs: Array<String>?
+        selectionArgs: Array<out String>?
     ): Int {
         throw UnsupportedOperationException("Read-only provider")
     }

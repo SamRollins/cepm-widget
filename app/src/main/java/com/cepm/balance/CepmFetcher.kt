@@ -7,12 +7,11 @@ import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Calendar
-import java.util.HashMap
 import java.util.Locale
 import java.util.TimeZone
 import java.util.regex.Pattern
 
-internal object CepmFetcher {
+object CepmFetcher {
     private const val BASE_URL = "https://oficina.cepm.com.do/balance"
     private val ROW = Pattern.compile(
         "<td[^>]*>\\s*([^<]*?)\\s*</td>\\s*<td[^>]*>\\s*([^<]*?)\\s*</td>"
@@ -37,11 +36,11 @@ internal object CepmFetcher {
     )
 
     fun buildPageUrl(meterId: String): String {
-        try {
+        return try {
             val encoded = URLEncoder.encode(meterId.trim(), "UTF-8")
-            return "$BASE_URL?Medidor=$encoded&btnConsultar=Consultar"
+            "$BASE_URL?Medidor=$encoded&btnConsultar=Consultar"
         } catch (e: Exception) {
-            return "$BASE_URL?Medidor=${meterId.trim()}&btnConsultar=Consultar"
+            "$BASE_URL?Medidor=${meterId.trim()}&btnConsultar=Consultar"
         }
     }
 
@@ -59,13 +58,13 @@ internal object CepmFetcher {
         var lectura: String? = null
         var corteRaw: String? = null
         var fechaRaw: String? = null
-        for (entry in rows.entries) {
-            val key = entry.key.lowercase(Locale.ROOT)
+        for ((k, value) in rows) {
+            val key = k.lowercase(Locale.ROOT)
             when {
-                key == "balance" -> balance = entry.value
-                key == "lectura" -> lectura = entry.value
-                key.startsWith("fecha aproximada") -> corteRaw = entry.value
-                key.startsWith("fecha del balance") -> fechaRaw = entry.value
+                key == "balance" -> balance = value
+                key == "lectura" -> lectura = value
+                key.startsWith("fecha aproximada") -> corteRaw = value
+                key.startsWith("fecha del balance") -> fechaRaw = value
             }
         }
 
@@ -113,7 +112,9 @@ internal object CepmFetcher {
                 throw IllegalStateException("HTTP $code")
             }
             val body = StringBuilder()
-            BufferedReader(InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)).use { reader ->
+            BufferedReader(
+                InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)
+            ).use { reader ->
                 var line: String?
                 while (reader.readLine().also { line = it } != null) {
                     body.append(line).append('\n')
@@ -126,17 +127,17 @@ internal object CepmFetcher {
     }
 
     private fun cleanUnit(raw: String?): String {
-        if (raw == null) {
-            return ""
-        }
+        if (raw == null) return ""
         return raw.replace(Regex("(?i)\\s*kwh\\s*$"), "").trim()
     }
 
-    private fun decode(raw: String): String = raw.replace("&#243;", "ó")
-        .replace("&oacute;", "ó")
-        .replace("&nbsp;", " ")
-        .replace("&amp;", "&")
-        .trim()
+    private fun decode(raw: String): String {
+        return raw.replace("&#243;", "ó")
+            .replace("&oacute;", "ó")
+            .replace("&nbsp;", " ")
+            .replace("&amp;", "&")
+            .trim()
+    }
 
     private class ParsedDate(
         val full: String,
@@ -150,7 +151,7 @@ internal object CepmFetcher {
             return ParsedDate("", "", "", 0L)
         }
         val trimmed = raw.trim()
-        val parts = trimmed.split("\\s+".toRegex())
+        val parts = trimmed.split(Regex("\\s+"))
         val date = parts[0].split("-")
         if (date.size == 3) {
             try {
@@ -180,7 +181,7 @@ internal object CepmFetcher {
                     val shortWithTime = shortDayMonth + (if (time.isEmpty()) "" else " $time")
                     return ParsedDate(full, shortDayMonth, shortWithTime, cal.timeInMillis)
                 }
-            } catch (_: NumberFormatException) {
+            } catch (ignored: NumberFormatException) {
                 // Usa texto original si no cumple formato esperado.
             }
         }
@@ -188,22 +189,22 @@ internal object CepmFetcher {
     }
 
     private fun monthIndex(name: String?): Int {
-        if (name == null) {
-            return -1
-        }
+        if (name == null) return -1
         var key = name.lowercase(Locale.ROOT)
-        if (key.length < 3) {
-            return -1
-        }
+        if (key.length < 3) return -1
         key = key.substring(0, 3)
         for (i in 0 until 12) {
             if (MONTHS_ES[i] == key || MONTHS_EN[i] == key) {
                 return i
             }
         }
-        val numeric = name.trim().toIntOrNull()
-        if (numeric != null && numeric in 1..12) {
-            return numeric - 1
+        try {
+            val numeric = name.trim().toInt()
+            if (numeric in 1..12) {
+                return numeric - 1
+            }
+        } catch (ignored: NumberFormatException) {
+            // No es numérico.
         }
         return -1
     }

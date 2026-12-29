@@ -18,19 +18,23 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import java.util.Locale
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-internal object AppUpdater {
+object AppUpdater {
 
     const val REPO_SLUG = "SamRollins/cepm-widget"
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/$REPO_SLUG/releases/latest"
+    private const val RELEASES_URL =
+        "https://api.github.com/repos/$REPO_SLUG/releases?per_page=30"
     private const val USER_AGENT = "cepm-balance-widget-android"
     private const val CONNECT_TIMEOUT_MS = 12_000
     private const val READ_TIMEOUT_MS = 20_000
     private const val MAX_REDIRECTS = 5
 
-    private val EXECUTOR = Executors.newSingleThreadExecutor()
+    private val EXECUTOR: ExecutorService = Executors.newSingleThreadExecutor()
     private val MAIN = Handler(Looper.getMainLooper())
 
     class ReleaseInfo(
@@ -63,58 +67,102 @@ internal object AppUpdater {
         }
     }
 
-    fun checkForUpdate(context: Context, callback: CheckCallback) {
+    fun checkForUpdate(context: Context, includeBeta: Boolean, callback: CheckCallback) {
         val currentVersion = getInstalledVersionName(context)
-        EXECUTOR.execute task@{
+        // La casilla Beta de Actualizaciones decide si se miran también las betas.
+        val betaChannel = includeBeta
+        EXECUTOR.execute {
             var conn: HttpURLConnection? = null
             try {
-                val connection = openWithRedirects(LATEST_RELEASE_URL, true)
-                conn = connection
-                val code = connection.responseCode
+                conn = openWithRedirects(if (betaChannel) RELEASES_URL else LATEST_RELEASE_URL, true)
+                val code = conn.responseCode
                 if (code == HttpURLConnection.HTTP_NOT_FOUND) {
                     MAIN.post { callback.onError("Aún no hay releases publicadas en GitHub.") }
-                    return@task
+                    return@execute
                 }
                 if (code < 200 || code >= 300) {
                     MAIN.post { callback.onError("GitHub respondió con código $code.") }
-                    return@task
+                    return@execute
                 }
 
-                val jsonText = readStream(connection.inputStream)
-                val json = JSONObject(jsonText)
-                val tagName = json.optString("tag_name", "").trim()
-                val name = json.optString("name", tagName).trim()
-                val body = json.optString("body", "").trim()
-                val htmlUrl = json.optString("html_url", "")
-
-                var apkName = ""
-                var apkUrl = ""
-                var apkSize = -1L
-
-                val assets = json.optJSONArray("assets")
-                if (assets != null) {
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.optJSONObject(i) ?: continue
-                        val assetName = asset.optString("name", "")
-                        if (assetName.lowercase().endsWith(".apk")) {
-                            apkName = assetName
-                            apkUrl = asset.optString("browser_download_url", "")
-                            apkSize = asset.optLong("size", -1L)
-                            break
+                val jsonText = readStream(conn.inputStream)
+                val info: ReleaseInfo
+                if (betaChannel) {
+                    val releases = JSONArray(jsonText)
+                    var best: ReleaseInfo? = null
+                    for (i in 0 until releases.length()) {
+                        val json = releases.optJSONObject(i) ?: continue
+                        if (json.optBoolean("draft", false)) continue
+                        val candidate = parseRelease(json)
+                        if (candidate.tagName.isEmpty()) continue
+                        if (best == null || isNewerVersion(candidate.tagName, best.tagName)) {
+                            best = candidate
                         }
                     }
+                    if (best == null) {
+                        MAIN.post { callback.onError("Aún no hay releases publicadas en GitHub.") }
+                        return@execute
+                    }
+                    info = best
+                } else {
+                    info = parseRelease(JSONObject(jsonText))
                 }
-
-                val info = ReleaseInfo(tagName, name, body, htmlUrl, apkName, apkUrl, apkSize)
-                val available = isNewerVersion(tagName, currentVersion)
+                val available = isNewerVersion(info.tagName, currentVersion)
                 MAIN.post { callback.onResult(info, available) }
             } catch (e: Exception) {
-                val msg = e.message?.takeIf { it.isNotEmpty() } ?: "No se pudo verificar actualizaciones."
+                val msg = if (!e.message.isNullOrEmpty()) e.message!! else "No se pudo verificar actualizaciones."
                 MAIN.post { callback.onError(msg) }
             } finally {
                 conn?.disconnect()
             }
         }
+    }
+
+    private fun parseRelease(json: JSONObject): ReleaseInfo {
+        val tagName = json.optString("tag_name", "").trim()
+        val name = json.optString("name", tagName).trim()
+        val body = json.optString("body", "").trim()
+        val htmlUrl = json.optString("html_url", "")
+
+        var apkName = ""
+        var apkUrl = ""
+        var apkSize = -1L
+
+        val assets = json.optJSONArray("assets")
+        if (assets != null) {
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                val assetName = asset.optString("name", "")
+                if (assetName.lowercase().endsWith(".apk")) {
+                    apkName = assetName
+                    apkUrl = asset.optString("browser_download_url", "")
+                    apkSize = asset.optLong("size", -1L)
+                    break
+                }
+            }
+        }
+
+        return ReleaseInfo(tagName, name, body, htmlUrl, apkName, apkUrl, apkSize)
+    }
+
+    /**
+     * Convierte las notas de la release (Markdown) en texto limpio para la app.
+     */
+    fun formatReleaseNotes(body: String?): String {
+        if (body == null) return ""
+        val normalized = body.replace("\r\n", "\n").replace("\r", "\n")
+        val out = StringBuilder()
+        for (line in normalized.split("\n")) {
+            var clean = line.trim()
+            if (clean.startsWith(">")) {
+                clean = clean.substring(1).trim()
+            }
+            clean = clean.replace(Regex("^#{1,6}\\s+"), "")
+            clean = clean.replace(Regex("^[-*+]\\s+"), "\u2022 ")
+            clean = clean.replace("**", "").replace("__", "").replace("`", "")
+            out.append(clean).append('\n')
+        }
+        return out.toString().replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
     fun downloadApk(context: Context, release: ReleaseInfo, callback: DownloadCallback) {
@@ -123,7 +171,7 @@ internal object AppUpdater {
             return
         }
         val appCtx = context.applicationContext
-        EXECUTOR.execute task@{
+        EXECUTOR.execute {
             var conn: HttpURLConnection? = null
             try {
                 val dir = ApkFileProvider.getUpdatesDir(appCtx)
@@ -139,15 +187,14 @@ internal object AppUpdater {
                 val fileName = sanitizeApkName(release.apkName)
                 val outFile = File(dir, fileName)
 
-                val connection = openWithRedirects(release.apkUrl, false)
-                conn = connection
-                val code = connection.responseCode
+                conn = openWithRedirects(release.apkUrl, false)
+                val code = conn.responseCode
                 if (code < 200 || code >= 300) {
                     MAIN.post { callback.onError("Error al descargar el APK (HTTP $code).") }
-                    return@task
+                    return@execute
                 }
 
-                var total = connection.contentLengthLong
+                var total = conn.contentLengthLong
                 if (total <= 0) {
                     total = release.apkSize
                 }
@@ -156,17 +203,18 @@ internal object AppUpdater {
                 var downloaded = 0L
                 var lastPercent = -1
 
-                BufferedInputStream(connection.inputStream).use { input ->
+                BufferedInputStream(conn.inputStream).use { input ->
                     FileOutputStream(outFile).use { out ->
                         val buffer = ByteArray(16 * 1024)
                         var read: Int
                         while (input.read(buffer).also { read = it } != -1) {
                             out.write(buffer, 0, read)
                             downloaded += read
-                            val percent = if (totalBytes > 0)
-                                Math.min(100L, (downloaded * 100L) / totalBytes).toInt()
-                            else
+                            val percent = if (totalBytes > 0) {
+                                Math.min(100L, downloaded * 100L / totalBytes).toInt()
+                            } else {
                                 -1
+                            }
                             if (percent != lastPercent || totalBytes <= 0) {
                                 lastPercent = percent
                                 val p = percent
@@ -181,12 +229,12 @@ internal object AppUpdater {
                 if (outFile.length() == 0L) {
                     outFile.delete()
                     MAIN.post { callback.onError("El archivo descargado está vacío.") }
-                    return@task
+                    return@execute
                 }
 
                 MAIN.post { callback.onComplete(outFile) }
             } catch (e: Exception) {
-                val msg = e.message?.takeIf { it.isNotEmpty() } ?: "Error durante la descarga del APK."
+                val msg = if (!e.message.isNullOrEmpty()) e.message!! else "Error durante la descarga del APK."
                 MAIN.post { callback.onError(msg) }
             } finally {
                 conn?.disconnect()
@@ -218,6 +266,8 @@ internal object AppUpdater {
     }
 
     fun isNewerVersion(remoteRaw: String?, localRaw: String?): Boolean {
+        val remoteBeta = isBetaVersion(remoteRaw)
+        val localBeta = isBetaVersion(localRaw)
         val remote = parseVersionParts(remoteRaw)
         val local = parseVersionParts(localRaw)
         if (remote.isEmpty() || local.isEmpty()) {
@@ -233,7 +283,12 @@ internal object AppUpdater {
                 return r > l
             }
         }
-        return false
+        // Mismo número: una versión estable es más nueva que una beta.
+        return localBeta && !remoteBeta
+    }
+
+    fun isBetaVersion(raw: String?): Boolean {
+        return raw != null && raw.lowercase(Locale.ROOT).contains("beta")
     }
 
     private fun stripPrefix(v: String?): String {
@@ -252,8 +307,11 @@ internal object AppUpdater {
         val tokens = clean.split(Regex("[^0-9]+"))
         for (token in tokens) {
             if (token.isNotEmpty()) {
-                val value = token.toIntOrNull() ?: return ArrayList()
-                parts.add(value)
+                try {
+                    parts.add(token.toInt())
+                } catch (ignored: NumberFormatException) {
+                    return ArrayList()
+                }
             }
         }
         return parts
@@ -271,9 +329,9 @@ internal object AppUpdater {
     }
 
     @Throws(Exception::class)
-    private fun openWithRedirects(urlStr: String, isApiParam: Boolean): HttpURLConnection {
+    private fun openWithRedirects(urlStr: String, isApiInitial: Boolean): HttpURLConnection {
         var current = urlStr
-        var isApi = isApiParam
+        var isApi = isApiInitial
         for (i in 0 until MAX_REDIRECTS) {
             val url = URL(current)
             val conn = url.openConnection() as HttpURLConnection
