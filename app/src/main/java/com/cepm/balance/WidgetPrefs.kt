@@ -4,15 +4,25 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
 
-internal object WidgetPrefs {
+object WidgetPrefs {
     private const val PREFS = "cepm_widget_v2"
+    private const val KEY_INCLUDE_BETA = "include_beta"
     private const val STALE_AFTER_MS = 24L * 60L * 60L * 1000L
     private const val MAX_HISTORY = 10
 
-    private fun prefs(context: Context): SharedPreferences =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context): SharedPreferences {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    }
 
     private fun k(widgetId: Int, suffix: String): String = "w_${widgetId}_$suffix"
+
+    fun isIncludeBeta(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_INCLUDE_BETA, false)
+    }
+
+    fun setIncludeBeta(context: Context, include: Boolean) {
+        prefs(context).edit().putBoolean(KEY_INCLUDE_BETA, include).apply()
+    }
 
     fun saveConfig(context: Context, widgetId: Int, meterId: String?, style2x2: String?) {
         val cleanMeter = meterId?.trim()?.uppercase() ?: ""
@@ -21,7 +31,8 @@ internal object WidgetPrefs {
             .putString(k(widgetId, "meter"), cleanMeter)
             .putString(
                 k(widgetId, "style"),
-                if (WidgetState.STYLE_RADIAL == style2x2) WidgetState.STYLE_RADIAL else WidgetState.STYLE_BAR
+                if (WidgetState.STYLE_RADIAL == style2x2) WidgetState.STYLE_RADIAL
+                else WidgetState.STYLE_BAR
             )
         if (!cleanMeter.equals(existingMeter, ignoreCase = true)) {
             editor.remove(k(widgetId, "balance"))
@@ -39,11 +50,13 @@ internal object WidgetPrefs {
         editor.apply()
     }
 
-    fun getMeterId(context: Context, widgetId: Int): String =
-        prefs(context).getString(k(widgetId, "meter"), "") ?: ""
+    fun getMeterId(context: Context, widgetId: Int): String {
+        return prefs(context).getString(k(widgetId, "meter"), "") ?: ""
+    }
 
-    fun getStyle2x2(context: Context, widgetId: Int): String =
-        prefs(context).getString(k(widgetId, "style"), WidgetState.STYLE_BAR) ?: WidgetState.STYLE_BAR
+    fun getStyle2x2(context: Context, widgetId: Int): String {
+        return prefs(context).getString(k(widgetId, "style"), WidgetState.STYLE_BAR) ?: WidgetState.STYLE_BAR
+    }
 
     fun saveResult(
         context: Context,
@@ -93,7 +106,7 @@ internal object WidgetPrefs {
     fun load(context: Context, widgetId: Int): WidgetState {
         val p = prefs(context)
         val lastChangedMs = p.getLong(k(widgetId, "last_changed_ms"), 0L)
-        val hasData = !p.getString(k(widgetId, "balance"), "").isNullOrEmpty()
+        val hasData = !(p.getString(k(widgetId, "balance"), "") ?: "").isEmpty()
         val stale = hasData && lastChangedMs > 0L &&
             (System.currentTimeMillis() - lastChangedMs) > STALE_AFTER_MS
 
@@ -126,8 +139,8 @@ internal object WidgetPrefs {
 
     private fun loadHistory(p: SharedPreferences, widgetId: Int): MutableList<Float> {
         val list = ArrayList<Float>()
-        val raw = p.getString(k(widgetId, "history"), "") ?: ""
-        if (raw.isEmpty()) {
+        val raw = p.getString(k(widgetId, "history"), "")
+        if (raw == null || raw.isEmpty()) {
             return list
         }
         try {
@@ -135,7 +148,7 @@ internal object WidgetPrefs {
             for (i in 0 until array.length()) {
                 list.add(array.getDouble(i).toFloat())
             }
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
             // Ignora historial corrupto.
         }
         return list
@@ -146,7 +159,7 @@ internal object WidgetPrefs {
         for (value in history) {
             try {
                 array.put(value.toDouble())
-            } catch (_: Exception) {
+            } catch (ignored: Exception) {
                 // Ignora NaN/Infinity.
             }
         }
@@ -154,13 +167,13 @@ internal object WidgetPrefs {
     }
 
     private fun parseNumber(raw: String?): Float? {
-        if (raw == null) {
-            return null
-        }
+        if (raw == null) return null
         val normalized = raw.replace(",", "").replace(Regex("[^0-9.-]"), "").trim()
-        if (normalized.isEmpty()) {
-            return null
+        if (normalized.isEmpty()) return null
+        return try {
+            normalized.toFloat()
+        } catch (e: NumberFormatException) {
+            null
         }
-        return normalized.toFloatOrNull()
     }
 }
